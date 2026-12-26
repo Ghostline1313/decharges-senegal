@@ -63,7 +63,7 @@ function vue() { carte.fitBounds(D.sites.map(s => [s.lat, s.lon]), {padding: [30
 function moy(t) { const v = (t || []).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
 function dateFr(j) { const [a, m, d] = j.split('-'); return `${+d} ${MOIS[m - 1]} ${a}`; }
 function moisFr(m) { const [a, b] = m.split('-'); return MOIS[b - 1] + ' ' + a; }
-const sat = o => window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, attribution: 'Imagerie © Esri, Maxar, Earthstar Geographics', ...o});
+const sat = o => window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, maxNativeZoom: 17, attribution: 'Imagerie © Esri, Maxar, Earthstar Geographics', ...o});
 
 /* ---------- Tableau de bord d'une décharge ---------- */
 function fermer() { if ($('#fiche').open) $('#fiche').close(); }
@@ -93,7 +93,7 @@ function ouvrir(id) {
    <section class="bloc l4"><h3>Pluie</h3><div id="g-p"></div></section>
    <section class="bloc l12"><details><summary>Tableau des valeurs mensuelles</summary><div class="defile">${tableMois(s)}</div></details>${m ? `<p class="note">Vent dominant : il vient ${m.sec} de novembre à avril, et ${m.hum} de juin à septembre. Humidité moyenne : ${nf(moy(m.HR), 0)} %.</p>` : ''}</section>
   </div>`;
-  if (!f.open) f.showModal(); f.scrollTop = 0; majListe();
+  if (!f.open) f.showModal(); f.querySelector('[data-x=fermer]').focus({preventScroll: true, focusVisible: false}); f.scrollTop = 0; majListe();
   f.querySelectorAll('[data-g]').forEach(b => b.onclick = () => choisir(s, b.dataset.g));
   $('#serie').onchange = e => choisir(s, e.target.value);
   f.querySelectorAll('[data-x]').forEach(b => b.onclick = () => ({mois: () => csvMois(s), feux: () => csvFeux(s), geo: () => geoSite(s), pdf: imprimer, fermer})[b.dataset.x]());

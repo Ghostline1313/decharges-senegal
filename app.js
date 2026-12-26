@@ -210,7 +210,6 @@ function mesures(s) {
 function blocMois(s) {
   const {g, d, M, v, a, b, pos} = mesures(s), quand = y => moisFr(D.mois[M.indexOf(y)]);
   return `<h3>${esc(g.nom)} : mesures par satellite</h3>
-   ${serie === 'CH4' && PAN ? `<p class="vide"><b>Aucun panache publié à ce jour pour cette décharge.</b> Les satellites ne voient que les fortes émissions, au moment de leur passage : cela ne prouve pas l'absence de méthane. ${srcP()}</p>` : ''}
    <div class="pan-cles"><div><b>${nf(s.gaz[serie].s, d)}${uni(g)}</b><span>moyenne sur la décharge</span></div><div><b>${nf(b, d)}${uni(g)}</b><span>mois le plus fort, ${quand(b)}</span></div><div><b>${v.length} mois sur ${M.length}</b><span>avec une mesure</span></div></div>
    <div class="pan"><div class="pan-c"><div id="carte-pan"></div><div id="pan-leg"></div></div>
    <div class="pan-l"><table><thead><tr><th>Mois</th><th>Couleur</th><th>Valeur</th></tr></thead><tbody>${M.map((y, k) => `<tr><td>${y == null ? moisFr(D.mois[k]) : `<button type="button" data-p="${k}">${moisFr(D.mois[k])}</button>`}</td><td>${y == null ? '' : `<i class="teinte" style="background:${couleur(PAL_GAZ[serie], pos(y))}"></i>`}</td><td>${y == null ? 'pas de mesure' : nf(y, d) + uni(g)}</td></tr>`).reverse().join('')}</tbody></table></div></div>

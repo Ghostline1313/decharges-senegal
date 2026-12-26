@@ -9,7 +9,7 @@ Carte web de 72 décharges du Sénégal : feux, température du sol, gaz et aér
 - La liste des décharges, classée selon l'indicateur choisi, avec filtre par région et recherche.
 - Un clic sur une décharge ouvre son tableau de bord : température du sol découpée sur la limite, gaz mesurés sur la décharge (la référence régionale, entre 15 et 30 km, est dans les exports), jours de feu, particules, température de l'air et pluie.
 - La carte de la décharge suit l'élément choisi : pixels de température du sol, ou moyenne du gaz sélectionné, située entre le mois le plus faible et le plus fort de cette décharge. Un défilement mois par mois colore la décharge selon la valeur mesurée.
-- Le tableau de bord de Mbeubeuss montre les 31 panaches de méthane publiés par Carbon Mapper (EMIT et Tanager-1), avec date, débit et image. Les 71 autres décharges indiquent qu'aucun panache n'est publié à ce jour. Ce bloc suit l'indicateur choisi : pour les autres gaz, il affiche les mesures mensuelles Sentinel-5P.
+- Le tableau de bord de Mbeubeuss montre les 31 panaches de méthane publiés par Carbon Mapper (EMIT et Tanager-1), avec date, débit et image. Ce bloc suit l'indicateur choisi : pour les autres gaz, et pour le méthane des 71 autres décharges (aucun panache publié au 26 décembre 2026), il affiche les mesures mensuelles Sentinel-5P.
 - Chaque polluant a sa propre palette (`PAL_GAZ` dans `app.js`), sur la carte générale et dans le tableau de bord. Les couleurs vont de la plus faible à la plus forte valeur ; ce ne sont pas des seuils sanitaires.
 - Les données de chaque site s'exportent en CSV, GeoJSON et PDF ; celles de tous les sites en CSV et GeoJSON.
 

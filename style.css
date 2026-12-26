@@ -123,8 +123,6 @@ details{margin-top:0}summary{cursor:pointer;font-weight:600}
 .pan-l{max-height:520px;overflow:auto}
 .pan-l th{position:sticky;top:0;background:#fff}
 .px-net{image-rendering:pixelated}
-.vide{margin:4px 0 0}
 @media screen and (max-width:900px){.pan,.pan-cles{grid-template-columns:1fr}#carte-pan{height:340px}.pan-l{max-height:360px}.pan-l td{white-space:normal}}
 @media print{.pan-l{max-height:none}}
 .teinte{display:inline-block;width:34px;height:14px;border:1px solid #8a9484;border-radius:3px;vertical-align:middle}
-.b-pan .vide{margin-bottom:12px}

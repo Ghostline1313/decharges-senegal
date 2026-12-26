@@ -26,10 +26,11 @@ def vent(u, v, ms):
 sites, tests = [], []
 os.makedirs(ici + '/pixels', exist_ok=True)
 for i, s in enumerate(S):
+    if s.get('fusion'): continue  # doublon absorbé par un autre site ; les numéros restent stables
     lim = transform(U, Polygon(s['contour'])) if s.get('contour') else Point(s['x'], s['y']).buffer(150, quad_segs=16)
     c = lim.centroid if s.get('contour') else Point(s['x'], s['y']); lo, la = V(c.x, c.y)
     o = dict(id=i + 1, region=s['region'], dept=s['dept'], commune=s['commune'], nom=s['nom'], lat=round(la, 6), lon=round(lo, 6), contour=bool(s.get('contour')),
-             surface=s.get('surface_ha'), limite=[[round(q, 6), round(p, 6)] for p, q in transform(V, lim).exterior.coords[:-1]], gaz={}, series={})
+             surface=s.get('surface_ha'), **({'source': s['source']} if s.get('source') else {}), limite=[[round(q, 6), round(p, 6)] for p, q in transform(V, lim).exterior.coords[:-1]], gaz={}, series={})
     for g, d in DEC.items():
         if g not in R: continue
         a, b = table(g, i, 2, 0), table(g, i, 2, 1); ok = [k for k in range(24) if a[k] is not None and b[k] is not None]

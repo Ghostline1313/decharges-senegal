@@ -82,7 +82,7 @@ function ouvrir(id) {
   f.innerHTML = `<div class="tete"><img class="logo" src="img/logo-sonaged.png" alt="SONAGED" width="46" height="54"><div><h2 id="titre">${esc(s.commune)} · ${esc(s.nom)}</h2><p>${esc(s.dept)}, région de ${esc(s.region)} · ${s.lat.toFixed(5)}, ${s.lon.toFixed(5)} · ${moisFr(D.mois[0])} à ${moisFr(D.mois.at(-1))}</p></div>
    <div class="actions"><span>Exporter</span><button type="button" data-x="mois">Séries mensuelles CSV</button><button type="button" data-x="feux">Feux CSV</button><button type="button" data-x="geo">GeoJSON</button><button type="button" data-x="pdf">PDF</button><button type="button" class="fort" data-x="fermer">Fermer</button></div></div>
   <div class="grille">
-   <div class="cles">${cle(s.feux.length, 'jours de feu' + (s.feux.length ? `, ${rang}${rang === 1 ? 'er' : 'e'} rang sur ${D.sites.length}` : ''))}${cle(sg(s.lst.ecart, 1) + ' °C', 'sol, par rapport aux abords')}${cle(g('NO2') ? sg(g('NO2').e, 1) : 'n.d.', 'écart de NO₂ (µmol/m²)')}${cle(g('CH4') ? sg(g('CH4').e, 1) : 'n.d.', 'écart de CH₄ (ppb)')}${cle(nf(moy(s.pm?.PM10), 0), 'PM10 (µg/m³), modèle régional')}${cle(s.surface ? nf(s.surface, 1) + ' ha' : 'n.d.', s.surface ? 'surface tracée' : 'surface, contour à tracer')}</div>
+   <div class="cles">${cle(s.feux.length, 'jours de feu' + (s.feux.length ? `, ${rang}${rang === 1 ? 'er' : 'e'} rang sur ${D.sites.length}` : ''))}${cle(sg(s.lst.ecart, 1) + ' °C', 'sol, par rapport aux abords')}${cle(g('NO2') ? sg(g('NO2').e, 1) : 'n.d.', 'écart de NO₂ (µmol/m²)')}${cle(g('CH4') ? sg(g('CH4').e, 1) : 'n.d.', 'écart de CH₄ (ppb)')}${cle(nf(moy(s.pm?.PM10), 0), 'PM10 (µg/m³), modèle régional')}${cle(s.surface ? nf(s.surface, 1) + ' ha' : 'n.d.', s.surface ? 'surface du contour' : 'surface, contour à tracer')}</div>
    <section class="bloc l5 b-carte"><div class="titre-g"><h3 id="mini-titre" aria-live="polite"></h3><button type="button" id="b-lst" hidden>Température du sol</button></div><div id="mini"></div><div id="mini-leg"></div></section>
    <section class="bloc l7"><div class="titre-g"><h3>Évolution mensuelle</h3><select id="serie" aria-label="Gaz affiché">${Object.keys(GAZ).filter(k => s.gaz[k]).map(k => `<option value="${k}">${esc(GAZ[k].nom)}</option>`).join('')}</select></div><div id="g-gaz"></div>
     <table style="margin-top:10px"><thead><tr><th>Paramètre</th><th>Décharge</th><th>Référence</th><th>Écart</th></tr></thead><tbody>${Object.keys(GAZ).filter(k => s.gaz[k]).map(k => { const x = s.gaz[k], d = GAZ[k].d; return `<tr><td><button type="button" data-g="${k}">${esc(GAZ[k].nom)}</button></td><td>${nf(x.s, d)} ${GAZ[k].u}</td><td>${nf(x.r, d)}</td><td class="${x.net ? 'net' : ''}">${sg(x.e, Math.max(d, 1))}${x.net ? (x.e > 0 ? ' ▲ net' : ' ▼ net') : ''}</td></tr>`; }).join('')}</tbody></table>
@@ -141,7 +141,7 @@ function peindre(s) {
   const rendu = window.L.canvas({padding: .3, pane: 'pixels'});
   pixels.forEach(p => { const c = couleur(PAL_T, (p[0] - a) / (b - a));
     window.L.polygon(p.slice(1), {renderer: rendu, weight: 1, color: c, fillColor: c, fillOpacity: 1, opacity: 1, pane: 'pixels'}).bindTooltip(nf(p[0], 1) + ' °C', {sticky: true}).addTo(calque); });
-  leg.innerHTML = echelle('Température moyenne (°C)', PAL_T, [nf(a, 1), nf(b, 1)], s.contour ? 'Pixels de 30 m découpés sur la limite réelle' : 'Site connu par un point GPS : découpe sur un disque de 150 m, pas sur le contour réel');
+  leg.innerHTML = echelle('Température moyenne (°C)', PAL_T, [nf(a, 1), nf(b, 1)], s.contour ? 'Pixels de 30 m découpés sur la limite réelle' + (/OpenStreetMap/.test(s.source || '') ? ' (contour © contributeurs OpenStreetMap)' : '') : 'Site connu par un point GPS : découpe sur un disque de 150 m, pas sur le contour réel');
 }
 function histogramme(v) {
   const e = v.at(-1) - v[0], pas = [.1, .2, .5, 1, 2].find(p => e / p <= 14) || 5, k0 = Math.floor(v[0] / pas + 1e-6), nb = Math.floor(v.at(-1) / pas + 1e-6) - k0 + 1;
@@ -214,7 +214,7 @@ function telecharger(nom, texte, type) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texte], {type})); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function plat(s) {
-  const o = {id: s.id, region: s.region, departement: s.dept, commune: s.commune, nom: s.nom, latitude: s.lat, longitude: s.lon, contour_reel: s.contour ? 'oui' : 'non', surface_ha: s.surface, jours_feu: s.feux.length, temp_sol: s.lst.site, temp_sol_abords: s.lst.abords, temp_sol_ecart: s.lst.ecart};
+  const o = {id: s.id, region: s.region, departement: s.dept, commune: s.commune, nom: s.nom, latitude: s.lat, longitude: s.lon, contour_reel: s.contour ? 'oui' : 'non', surface_ha: s.surface, source_contour: s.source || '', jours_feu: s.feux.length, temp_sol: s.lst.site, temp_sol_abords: s.lst.abords, temp_sol_ecart: s.lst.ecart};
   Object.keys(GAZ).forEach(g => { const x = s.gaz[g]; if (x) { o[g] = x.s; o[g + '_reference'] = x.r; o[g + '_ecart'] = x.e; o[g + '_net'] = x.net ? 'oui' : 'non'; } });
   return o;
 }

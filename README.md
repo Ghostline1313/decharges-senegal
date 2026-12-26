@@ -1,6 +1,6 @@
 # Décharges du Sénégal
 
-Carte web de 73 décharges du Sénégal : feux, température du sol, gaz et aérosols mesurés par satellite de janvier 2025 à décembre 2026.
+Carte web de 72 décharges du Sénégal : feux, température du sol, gaz et aérosols mesurés par satellite de janvier 2025 à décembre 2026.
 
 **Application :** https://ghostline1313.github.io/decharges-senegal/
 
@@ -34,10 +34,12 @@ Essai en local : `python -m http.server`, puis http://localhost:8000.
 
 ## Limites
 
-- Seules Bakhya et Mbeubeuss ont un contour réel. Les autres sites sont des points GPS représentés par un disque de 150 m.
+- Six sites ont un contour réel : Bakhya et Mbeubeuss (numérisés sur image haute résolution), Sindia (tracée sur Sentinel-2, 10 m), Thiès Ouest, Dahra et Gamadji Saré (OpenStreetMap, contrôlés sur Sentinel-2). Les 66 autres sont des points GPS représentés par un disque de 150 m.
 - Un pixel Sentinel-5P mesure environ 5,5 km : les valeurs de gaz incluent le voisinage de la décharge et ne prouvent pas l'origine d'un écart.
 - PM2,5, PM10 et météo viennent de modèles régionaux.
+- Les deux points de Sindia (n° 2 et 3), situés dans la même décharge, sont réunis sous le n° 2. Le n° 3 n'est pas réattribué.
+- Pour Sindia et les trois contours OpenStreetMap, la température et les feux ont été recalculés sur le contour. Les gaz restent ceux du calcul initial, car le pixel de 5,5 km couvre déjà tout le site.
 
 ## Sources
 
-Copernicus Sentinel-5P, USGS/NASA Landsat 8 et 9, NASA LANCE VIIRS, ECMWF CAMS et ERA5-Land, via Google Earth Engine. Positions des sites : SONAGED. Fond de carte : Esri et OpenStreetMap. Carte : Leaflet (licence BSD).
+Copernicus Sentinel-5P, USGS/NASA Landsat 8 et 9, NASA LANCE VIIRS, ECMWF CAMS et ERA5-Land, via Google Earth Engine. Positions des sites : SONAGED. Contours de Thiès Ouest, Dahra et Gamadji Saré : © contributeurs OpenStreetMap, licence ODbL. Fond de carte : Esri et OpenStreetMap. Carte : Leaflet (licence BSD).

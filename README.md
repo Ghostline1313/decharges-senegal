@@ -34,13 +34,14 @@ Essai en local : `python -m http.server`, puis http://localhost:8000.
 
 ## Limites
 
-- Neuf sites ont un contour réel : Bakhya, Mbeubeuss, Thioffack, Kédougou et Netteboulou (numérisés sur image haute résolution), Sindia (tracée sur Sentinel-2, 10 m), Thiès Ouest, Dahra et Gamadji Saré (OpenStreetMap, contrôlés sur Sentinel-2). Les 63 autres sont des points GPS représentés par un disque de 150 m.
+- 29 sites ont un contour réel : 25 numérisés sur image haute résolution, Sindia (tracée sur Sentinel-2, 10 m), Thiès Ouest, Dahra et Gamadji Saré (OpenStreetMap). La source de chaque contour est dans `outils/sites.json`. Les 43 autres sont des points GPS représentés par un disque de 150 m, faute de limite nette sur l'image.
 - Un pixel Sentinel-5P mesure environ 5,5 km : les valeurs de gaz incluent le voisinage de la décharge et ne prouvent pas l'origine d'un écart.
 - PM2,5, PM10 et météo viennent de modèles régionaux.
 - Les deux points de Sindia (n° 2 et 3), situés dans la même décharge, sont réunis sous le n° 2. Le n° 3 n'est pas réattribué.
-- Pour Sindia, Thioffack, Kédougou, Netteboulou et les trois contours OpenStreetMap, la température et les feux ont été recalculés sur le contour. Les gaz restent ceux du calcul initial, car le pixel de 5,5 km couvre déjà tout le site.
+- Pour les sites à contour réel (hors Bakhya et Mbeubeuss, déjà calculés ainsi), la température et les feux ont été recalculés sur le contour. Les gaz restent ceux du calcul initial, car le pixel de 5,5 km couvre déjà tout le site.
 - Goudiry garde son disque : les déchets y forment plusieurs petits tas dispersés dans la carrière, sans limite nette.
 - À Thioffack, la décharge borde l'eau : les pixels de rive mêlent eau et déchets, ce qui abaisse la température moyenne.
+- Sous 1 ha, la température est peu précise : le capteur thermique de Landsat mesure à 100 m, même si les pixels sont livrés à 30 m.
 
 ## Sources
 

@@ -1,0 +1,1217 @@
+[
+ {
+  "region": "Thiès",
+  "dept": "Tivaouane",
+  "commune": "Tivaouane",
+  "nom": "Sortie vers Pire",
+  "x": 307746,
+  "y": 1655441,
+  "lst": {
+   "site": 44.41,
+   "abords": 42.81,
+   "ecart": 1.6
+  }
+ },
+ {
+  "region": "Thiès",
+  "dept": "Mbour",
+  "commune": "Sindia",
+  "nom": "Sortie vers Dakar (RN1)",
+  "x": 284700,
+  "y": 1602426,
+  "lst": {
+   "site": 45.11,
+   "abords": 42.83,
+   "ecart": 2.28
+  }
+ },
+ {
+  "region": "Thiès",
+  "dept": "Mbour",
+  "commune": "Sindia",
+  "nom": "Sortie vers Dakar (RN1)",
+  "x": 284877,
+  "y": 1602491,
+  "lst": {
+   "site": 45.69,
+   "abords": 42.85,
+   "ecart": 2.84
+  }
+ },
+ {
+  "region": "Thiès",
+  "dept": "Thies",
+  "commune": "Thies Ouest",
+  "nom": "Sortie vers Sindia",
+  "x": 290126,
+  "y": 1632426,
+  "lst": {
+   "site": 44.16,
+   "abords": 41.76,
+   "ecart": 2.4
+  }
+ },
+ {
+  "region": "Thiès",
+  "dept": "Tivaouane",
+  "commune": "Mekhe",
+  "nom": "Sortie vers Louga",
+  "x": 323217,
+  "y": 1671219,
+  "lst": {
+   "site": 41.88,
+   "abords": 42.26,
+   "ecart": -0.38
+  }
+ },
+ {
+  "region": "Thiès",
+  "dept": "Tivaouane",
+  "commune": "Darou Khoudoss",
+  "nom": "Darou Lindiane",
+  "x": 295965,
+  "y": 1673239,
+  "lst": {
+   "site": 41.34,
+   "abords": 40.5,
+   "ecart": 0.84
+  }
+ },
+ {
+  "region": "Thiès",
+  "dept": "Mbour",
+  "commune": "Thiadiaye",
+  "nom": "ROUTE FISSEL EN FACE LYCEE",
+  "x": 317299,
+  "y": 1595987,
+  "lst": {
+   "site": 44.43,
+   "abords": 43.3,
+   "ecart": 1.13
+  }
+ },
+ {
+  "region": "Thiès",
+  "dept": "Mbour",
+  "commune": "Thiadiaye",
+  "nom": "Deuxième site",
+  "x": 316337,
+  "y": 1594085,
+  "lst": {
+   "site": 42.31,
+   "abords": 43.72,
+   "ecart": -1.41
+  }
+ },
+ {
+  "region": "Thiès",
+  "dept": "Mbour",
+  "commune": "Popenguine",
+  "nom": "Sans nom",
+  "x": 272832,
+  "y": 1611400,
+  "lst": {
+   "site": 40.57,
+   "abords": 40.81,
+   "ecart": -0.24
+  }
+ },
+ {
+  "region": "Thiès",
+  "dept": "Tivaouane",
+  "commune": "Cherif Lo",
+  "nom": "SUR LA ROUTE A L’INTERIEUR",
+  "x": 302291,
+  "y": 1649683,
+  "lst": {
+   "site": 42.41,
+   "abords": 43.07,
+   "ecart": -0.66
+  }
+ },
+ {
+  "region": "Thiès",
+  "dept": "Mbour",
+  "commune": "Sindia",
+  "nom": "Sans nom",
+  "x": 278681,
+  "y": 1602493,
+  "lst": {
+   "site": 42.23,
+   "abords": 40.82,
+   "ecart": 1.41
+  }
+ },
+ {
+  "region": "Louga",
+  "dept": "Linguere",
+  "commune": "Dahra",
+  "nom": "Derrière le château d'eau",
+  "x": 449525,
+  "y": 1697160,
+  "lst": {
+   "site": 44.8,
+   "abords": 44.28,
+   "ecart": 0.52
+  }
+ },
+ {
+  "region": "Louga",
+  "dept": "Kebemer",
+  "commune": "Darou Mousty",
+  "nom": "SITE 1",
+  "x": 386754,
+  "y": 1664167,
+  "lst": {
+   "site": 44.79,
+   "abords": 44.35,
+   "ecart": 0.44
+  }
+ },
+ {
+  "region": "Louga",
+  "dept": "Kebemer",
+  "commune": "Darou Mousty",
+  "nom": "SITE2",
+  "x": 388512,
+  "y": 1664288,
+  "lst": {
+   "site": 45.71,
+   "abords": 44.47,
+   "ecart": 1.24
+  }
+ },
+ {
+  "region": "Louga",
+  "dept": "Kebemer",
+  "commune": "Sagatta Gueth",
+  "nom": "Sortie vers Touba",
+  "x": 375082,
+  "y": 1688878,
+  "lst": {
+   "site": 45.33,
+   "abords": 45.06,
+   "ecart": 0.27
+  }
+ },
+ {
+  "region": "Louga",
+  "dept": "Kebemer",
+  "commune": "Kebemer",
+  "nom": "Derrière Cimetière",
+  "x": 346035,
+  "y": 1700010,
+  "lst": {
+   "site": 44.2,
+   "abords": 44.22,
+   "ecart": -0.02
+  }
+ },
+ {
+  "region": "Louga",
+  "dept": "Louga",
+  "commune": "Coki",
+  "nom": "SITE 1 PRES DES MAISONS",
+  "x": 393906,
+  "y": 1714672,
+  "lst": {
+   "site": 44.71,
+   "abords": 45.37,
+   "ecart": -0.66
+  }
+ },
+ {
+  "region": "Louga",
+  "dept": "Louga",
+  "commune": "Coki",
+  "nom": "SITE2 SUR LA ROUTE",
+  "x": 394979,
+  "y": 1714925,
+  "lst": {
+   "site": 44.63,
+   "abords": 45.28,
+   "ecart": -0.65
+  }
+ },
+ {
+  "region": "Louga",
+  "dept": "Kebemer",
+  "commune": "Ngourane Ouolof",
+  "nom": "PRES DE LA ROUTE",
+  "x": 356758,
+  "y": 1710913,
+  "lst": {
+   "site": 44.94,
+   "abords": 44.43,
+   "ecart": 0.51
+  }
+ },
+ {
+  "region": "Louga",
+  "dept": "Kebemer",
+  "commune": "Ngourane Ouolof",
+  "nom": "CVD",
+  "x": 357542,
+  "y": 1711621,
+  "lst": {
+   "site": 44.6,
+   "abords": 44.33,
+   "ecart": 0.27
+  }
+ },
+ {
+  "region": "Louga",
+  "dept": "Linguere",
+  "commune": "Linguere",
+  "nom": "SUR LA ROUTE",
+  "x": 489453,
+  "y": 1701671,
+  "lst": {
+   "site": 44.99,
+   "abords": 45.02,
+   "ecart": -0.03
+  }
+ },
+ {
+  "region": "Louga",
+  "dept": "Linguere",
+  "commune": "Linguere",
+  "nom": "DERRIER LES EAUX ET FORETS",
+  "x": 488725,
+  "y": 1701259,
+  "lst": {
+   "site": 45.92,
+   "abords": 44.79,
+   "ecart": 1.13
+  }
+ },
+ {
+  "region": "Louga",
+  "dept": "Linguere",
+  "commune": "Linguere",
+  "nom": "SITE 3 MEME CHEMIN DERRIER EAUX ET FORETS",
+  "x": 488921,
+  "y": 1701602,
+  "lst": {
+   "site": 45.87,
+   "abords": 44.87,
+   "ecart": 1.0
+  }
+ },
+ {
+  "region": "Louga",
+  "dept": "Louga",
+  "commune": "Nguidile",
+  "nom": "Sortis lompoule",
+  "x": 365317,
+  "y": 1729623,
+  "lst": {
+   "site": 44.07,
+   "abords": 44.0,
+   "ecart": 0.07
+  }
+ },
+ {
+  "region": "Louga",
+  "dept": "Louga",
+  "commune": "Louga",
+  "nom": "CET SERAS",
+  "x": 370455,
+  "y": 1725509,
+  "lst": {
+   "site": 45.49,
+   "abords": 42.86,
+   "ecart": 2.63
+  }
+ },
+ {
+  "region": "Diourbel",
+  "dept": "Mbacke",
+  "commune": "Touba Mosquee",
+  "nom": "BAKHYA",
+  "x": 409147,
+  "y": 1645355,
+  "contour": [
+   [
+    -15.847796,
+    14.887296
+   ],
+   [
+    -15.847152,
+    14.886861
+   ],
+   [
+    -15.846294,
+    14.887856
+   ],
+   [
+    -15.845007,
+    14.887815
+   ],
+   [
+    -15.84447,
+    14.887275
+   ],
+   [
+    -15.843183,
+    14.887027
+   ],
+   [
+    -15.842968,
+    14.886301
+   ],
+   [
+    -15.84329,
+    14.885575
+   ],
+   [
+    -15.843462,
+    14.884745
+   ],
+   [
+    -15.843183,
+    14.884227
+   ],
+   [
+    -15.843397,
+    14.883397
+   ],
+   [
+    -15.843462,
+    14.882464
+   ],
+   [
+    -15.843612,
+    14.881738
+   ],
+   [
+    -15.843793,
+    14.881082
+   ],
+   [
+    -15.844712,
+    14.880397
+   ],
+   [
+    -15.845895,
+    14.880371
+   ],
+   [
+    -15.847077,
+    14.880549
+   ],
+   [
+    -15.849179,
+    14.880397
+   ],
+   [
+    -15.849298,
+    14.880464
+   ],
+   [
+    -15.850371,
+    14.880506
+   ],
+   [
+    -15.851229,
+    14.880319
+   ],
+   [
+    -15.85241,
+    14.880506
+   ],
+   [
+    -15.85359,
+    14.880381
+   ],
+   [
+    -15.854555,
+    14.880672
+   ],
+   [
+    -15.855012,
+    14.881209
+   ],
+   [
+    -15.854697,
+    14.882225
+   ],
+   [
+    -15.854907,
+    14.882936
+   ],
+   [
+    -15.855616,
+    14.883494
+   ],
+   [
+    -15.855414,
+    14.884123
+   ],
+   [
+    -15.85359,
+    14.884579
+   ],
+   [
+    -15.851229,
+    14.884787
+   ],
+   [
+    -15.850371,
+    14.885575
+   ],
+   [
+    -15.849298,
+    14.886197
+   ],
+   [
+    -15.848654,
+    14.886985
+   ]
+  ],
+  "lst": {
+   "site": 46.56,
+   "abords": 42.81,
+   "ecart": 3.75
+  },
+  "surface_ha": 78.4
+ },
+ {
+  "region": "Diourbel",
+  "dept": "Diourbel",
+  "commune": "Tocky Gare",
+  "nom": "SUR LA ROUTE",
+  "x": 370439,
+  "y": 1617173,
+  "lst": {
+   "site": 46.32,
+   "abords": 44.77,
+   "ecart": 1.55
+  }
+ },
+ {
+  "region": "Diourbel",
+  "dept": "Bambey",
+  "commune": "Ngogom",
+  "nom": "Sans nom",
+  "x": 343595,
+  "y": 1626882,
+  "lst": {
+   "site": 45.68,
+   "abords": 44.05,
+   "ecart": 1.63
+  }
+ },
+ {
+  "region": "Kaolack",
+  "dept": "Nioro Du Rip",
+  "commune": "Nioro Du Rip",
+  "nom": "Sortie vers Paoskoto",
+  "x": 415546,
+  "y": 1521594,
+  "lst": {
+   "site": 44.62,
+   "abords": 43.0,
+   "ecart": 1.62
+  }
+ },
+ {
+  "region": "Kaolack",
+  "dept": "Guinguineo",
+  "commune": "Gagnick",
+  "nom": "Décharge de Guinguinéo",
+  "x": 396040,
+  "y": 1576404,
+  "lst": {
+   "site": 45.46,
+   "abords": 45.16,
+   "ecart": 0.3
+  }
+ },
+ {
+  "region": "Kaolack",
+  "dept": "Nioro Du Rip",
+  "commune": "Wack Ngouna",
+  "nom": "carrière",
+  "x": 385608,
+  "y": 1521492,
+  "lst": {
+   "site": 43.48,
+   "abords": 43.93,
+   "ecart": -0.45
+  }
+ },
+ {
+  "region": "Kaolack",
+  "dept": "Nioro Du Rip",
+  "commune": "Keur Mandongo",
+  "nom": "CEVT",
+  "x": 385449,
+  "y": 1529113,
+  "lst": {
+   "site": 44.44,
+   "abords": 44.88,
+   "ecart": -0.44
+  }
+ },
+ {
+  "region": "Kaolack",
+  "dept": "Nioro Du Rip",
+  "commune": "Keur Mandongo",
+  "nom": "CET",
+  "x": 385448,
+  "y": 1529061,
+  "lst": {
+   "site": 44.55,
+   "abords": 44.89,
+   "ecart": -0.34
+  }
+ },
+ {
+  "region": "Kaolack",
+  "dept": "Nioro Du Rip",
+  "commune": "Keur Mandongo",
+  "nom": "DECHARGE",
+  "x": 385528,
+  "y": 1529072,
+  "lst": {
+   "site": 44.6,
+   "abords": 44.86,
+   "ecart": -0.26
+  }
+ },
+ {
+  "region": "Kaolack",
+  "dept": "Nioro Du Rip",
+  "commune": "Porokhane",
+  "nom": "Décharge sur carrière",
+  "x": 409386,
+  "y": 1511816,
+  "lst": {
+   "site": 45.79,
+   "abords": 44.12,
+   "ecart": 1.67
+  }
+ },
+ {
+  "region": "Kaffrine",
+  "dept": "Birkilane",
+  "commune": "Keur Mboucki",
+  "nom": "Pres du lycée",
+  "x": 420613,
+  "y": 1561649,
+  "lst": {
+   "site": 44.13,
+   "abords": 43.96,
+   "ecart": 0.17
+  }
+ },
+ {
+  "region": "Kaolack",
+  "dept": "Guinguineo",
+  "commune": "Ngathie Naoude",
+  "nom": "Sans nom",
+  "x": 403996,
+  "y": 1562536,
+  "lst": {
+   "site": 43.13,
+   "abords": 43.05,
+   "ecart": 0.08
+  }
+ },
+ {
+  "region": "Kaolack",
+  "dept": "Guinguineo",
+  "commune": "Mbadakhoune",
+  "nom": "Thioffack",
+  "x": 386678,
+  "y": 1568273,
+  "lst": {
+   "site": 46.03,
+   "abords": 43.05,
+   "ecart": 2.98
+  }
+ },
+ {
+  "region": "Fatick",
+  "dept": "Fatick",
+  "commune": "Mbelacadiao",
+  "nom": "Décharge de Fatick",
+  "x": 348474,
+  "y": 1576953,
+  "lst": {
+   "site": 44.34,
+   "abords": 39.64,
+   "ecart": 4.7
+  }
+ },
+ {
+  "region": "Fatick",
+  "dept": "Gossas",
+  "commune": "Ouadiour",
+  "nom": "GOSSAS délibération sur 2ha sur carrière",
+  "x": 384998,
+  "y": 1600007,
+  "lst": {
+   "site": 44.41,
+   "abords": 45.27,
+   "ecart": -0.86
+  }
+ },
+ {
+  "region": "Fatick",
+  "dept": "Foundiougne",
+  "commune": "Passy",
+  "nom": "Décharge avec incinérateur et clôturée",
+  "x": 364140,
+  "y": 1545651,
+  "lst": {
+   "site": 43.44,
+   "abords": 42.73,
+   "ecart": 0.71
+  }
+ },
+ {
+  "region": "Fatick",
+  "dept": "Foundiougne",
+  "commune": "Diossong",
+  "nom": "Décharge Sokone",
+  "x": 351644,
+  "y": 1536203,
+  "lst": {
+   "site": 41.81,
+   "abords": 40.78,
+   "ecart": 1.03
+  }
+ },
+ {
+  "region": "Fatick",
+  "dept": "Foundiougne",
+  "commune": "Toubacouta",
+  "nom": "Décharge de Karang avec délibération",
+  "x": 346707,
+  "y": 1506530,
+  "lst": {
+   "site": 40.62,
+   "abords": 40.03,
+   "ecart": 0.59
+  }
+ },
+ {
+  "region": "Fatick",
+  "dept": "Foundiougne",
+  "commune": "Foundiougne",
+  "nom": "Décharge cite Benoit HLM",
+  "x": 342629,
+  "y": 1561542,
+  "lst": {
+   "site": 41.01,
+   "abords": 41.4,
+   "ecart": -0.39
+  }
+ },
+ {
+  "region": "Kaffrine",
+  "dept": "Malem Hodar",
+  "commune": "Malem Hoddar",
+  "nom": "Décharge clôturée",
+  "x": 468897,
+  "y": 1559229,
+  "lst": {
+   "site": 44.71,
+   "abords": 44.49,
+   "ecart": 0.22
+  }
+ },
+ {
+  "region": "Kaffrine",
+  "dept": "Kaffrine",
+  "commune": "Kaffrine",
+  "nom": "Décharge de Kaffrine",
+  "x": 442887,
+  "y": 1560888,
+  "lst": {
+   "site": 45.75,
+   "abords": 44.15,
+   "ecart": 1.6
+  }
+ },
+ {
+  "region": "Kaffrine",
+  "dept": "Koungheul",
+  "commune": "Koungheul",
+  "nom": "Décharge sortie vers Tamba",
+  "x": 522455,
+  "y": 1544867,
+  "lst": {
+   "site": 45.26,
+   "abords": 44.36,
+   "ecart": 0.9
+  }
+ },
+ {
+  "region": "Saint-Louis",
+  "dept": "Saint-Louis",
+  "commune": "Gandon",
+  "nom": "GANDON",
+  "x": 346828,
+  "y": 1763879,
+  "lst": {
+   "site": 44.64,
+   "abords": 41.92,
+   "ecart": 2.72
+  }
+ },
+ {
+  "region": "Saint-Louis",
+  "dept": "Podor",
+  "commune": "Fanaye",
+  "nom": "RD TOLL",
+  "x": 482502,
+  "y": 1818738,
+  "lst": {
+   "site": 44.22,
+   "abords": 44.12,
+   "ecart": 0.1
+  }
+ },
+ {
+  "region": "Saint-Louis",
+  "dept": "Dagana",
+  "commune": "Dagana",
+  "nom": "Dagana",
+  "x": 447311,
+  "y": 1826004,
+  "lst": {
+   "site": 39.74,
+   "abords": 39.47,
+   "ecart": 0.27
+  }
+ },
+ {
+  "region": "Saint-Louis",
+  "dept": "Dagana",
+  "commune": "Diama",
+  "nom": "ROSS BETHIO",
+  "x": 377165,
+  "y": 1800336,
+  "lst": {
+   "site": 38.85,
+   "abords": 40.89,
+   "ecart": -2.04
+  }
+ },
+ {
+  "region": "Saint-Louis",
+  "dept": "Dagana",
+  "commune": "Diama",
+  "nom": "Sans nom",
+  "x": 377963,
+  "y": 1798384,
+  "lst": {
+   "site": 42.22,
+   "abords": 42.79,
+   "ecart": -0.57
+  }
+ },
+ {
+  "region": "Saint-Louis",
+  "dept": "Dagana",
+  "commune": "Diama",
+  "nom": "Sans nom",
+  "x": 377950,
+  "y": 1798586,
+  "lst": {
+   "site": 43.15,
+   "abords": 42.58,
+   "ecart": 0.57
+  }
+ },
+ {
+  "region": "Saint-Louis",
+  "dept": "Dagana",
+  "commune": "Diama",
+  "nom": "Décharge principale",
+  "x": 376935,
+  "y": 1798984,
+  "lst": {
+   "site": 43.57,
+   "abords": 40.87,
+   "ecart": 2.7
+  }
+ },
+ {
+  "region": "Saint-Louis",
+  "dept": "Podor",
+  "commune": "Guede Village",
+  "nom": "Sortie vers aérodrome",
+  "x": 503399,
+  "y": 1843568,
+  "lst": {
+   "site": 45.17,
+   "abords": 41.05,
+   "ecart": 4.12
+  }
+ },
+ {
+  "region": "Saint-Louis",
+  "dept": "Podor",
+  "commune": "Gamadji Sare",
+  "nom": "Ndioum",
+  "x": 535120,
+  "y": 1824777,
+  "lst": {
+   "site": 47.82,
+   "abords": 45.43,
+   "ecart": 2.39
+  }
+ },
+ {
+  "region": "Matam",
+  "dept": "Matam",
+  "commune": "Matam",
+  "nom": "Décharge MATAM",
+  "x": 685675,
+  "y": 1733738,
+  "lst": {
+   "site": 42.92,
+   "abords": 41.64,
+   "ecart": 1.28
+  }
+ },
+ {
+  "region": "Matam",
+  "dept": "Matam",
+  "commune": "Agnam Civol",
+  "nom": "SITE 1",
+  "x": 643001,
+  "y": 1769685,
+  "lst": {
+   "site": 44.57,
+   "abords": 43.05,
+   "ecart": 1.52
+  }
+ },
+ {
+  "region": "Matam",
+  "dept": "Matam",
+  "commune": "Agnam Civol",
+  "nom": "SITE 2",
+  "x": 643695,
+  "y": 1766932,
+  "lst": {
+   "site": 45.6,
+   "abords": 44.98,
+   "ecart": 0.62
+  }
+ },
+ {
+  "region": "Matam",
+  "dept": "Matam",
+  "commune": "Ogo",
+  "nom": "Sans nom",
+  "x": 679091,
+  "y": 1724054,
+  "lst": {
+   "site": 46.7,
+   "abords": 46.02,
+   "ecart": 0.68
+  }
+ },
+ {
+  "region": "Tambacounda",
+  "dept": "Bakel",
+  "commune": "Bakel",
+  "nom": "Sortie vers Ouarassogui",
+  "x": 770675,
+  "y": 1646883,
+  "lst": {
+   "site": 45.86,
+   "abords": 44.88,
+   "ecart": 0.98
+  }
+ },
+ {
+  "region": "Tambacounda",
+  "dept": "Tambacounda",
+  "commune": "Netteboulou",
+  "nom": "Décharge Tamba",
+  "x": 644133,
+  "y": 1517653,
+  "lst": {
+   "site": 46.74,
+   "abords": 45.12,
+   "ecart": 1.62
+  }
+ },
+ {
+  "region": "Tambacounda",
+  "dept": "Bakel",
+  "commune": "Kidira",
+  "nom": "Décharge clôturée",
+  "x": 797975,
+  "y": 1599228,
+  "lst": {
+   "site": 43.94,
+   "abords": 44.65,
+   "ecart": -0.71
+  }
+ },
+ {
+  "region": "Tambacounda",
+  "dept": "Goudiry",
+  "commune": "Goudiry",
+  "nom": "Décharge sur carrière",
+  "x": 744507,
+  "y": 1569432,
+  "lst": {
+   "site": 45.11,
+   "abords": 44.47,
+   "ecart": 0.64
+  }
+ },
+ {
+  "region": "Tambacounda",
+  "dept": "Tambacounda",
+  "commune": "Sinthiou Maleme",
+  "nom": "Décharge loin de la route",
+  "x": 615595,
+  "y": 1528211,
+  "lst": {
+   "site": 44.86,
+   "abords": 45.04,
+   "ecart": -0.18
+  }
+ },
+ {
+  "region": "Tambacounda",
+  "dept": "Tambacounda",
+  "commune": "Koussanar",
+  "nom": "Sur la route de makka koulibanta",
+  "x": 597616,
+  "y": 1531525,
+  "lst": {
+   "site": 45.23,
+   "abords": 45.48,
+   "ecart": -0.25
+  }
+ },
+ {
+  "region": "Tambacounda",
+  "dept": "Koumpentoum",
+  "commune": "Maleme Niani",
+  "nom": "Derrière le village sur carrière",
+  "x": 577152,
+  "y": 1541877,
+  "lst": {
+   "site": 45.41,
+   "abords": 45.67,
+   "ecart": -0.26
+  }
+ },
+ {
+  "region": "Tambacounda",
+  "dept": "Koumpentoum",
+  "commune": "Koumpentoum",
+  "nom": "Décharge Koumpentoum",
+  "x": 546590,
+  "y": 1544088,
+  "lst": {
+   "site": 45.23,
+   "abords": 45.18,
+   "ecart": 0.05
+  }
+ },
+ {
+  "region": "Kédougou",
+  "dept": "Kedougou",
+  "commune": "Kedougou",
+  "nom": "Décharge de Kédoudou",
+  "x": 808324,
+  "y": 1392340,
+  "lst": {
+   "site": 44.33,
+   "abords": 42.05,
+   "ecart": 2.28
+  }
+ },
+ {
+  "region": "Ziguinchor",
+  "dept": "Ziguinchor",
+  "commune": "Enampore",
+  "nom": "MAMATORO",
+  "x": 355863,
+  "y": 1387727,
+  "lst": {
+   "site": 36.33,
+   "abords": 32.6,
+   "ecart": 3.73
+  }
+ },
+ {
+  "region": "Ziguinchor",
+  "dept": "Oussouye",
+  "commune": "Djembering",
+  "nom": "DIEMBERING",
+  "x": 308925,
+  "y": 1374908,
+  "lst": {
+   "site": 37.72,
+   "abords": 31.92,
+   "ecart": 5.8
+  }
+ },
+ {
+  "region": "Ziguinchor",
+  "dept": "Bignona",
+  "commune": "Tenghory",
+  "nom": "BIGNONA",
+  "x": 366127,
+  "y": 1417955,
+  "lst": {
+   "site": 41.6,
+   "abords": 37.31,
+   "ecart": 4.29
+  }
+ },
+ {
+  "region": "Dakar",
+  "dept": "Gudiawaye",
+  "commune": "Malika",
+  "nom": "Mbeubeuss",
+  "x": 250752,
+  "y": 1637719,
+  "contour": [
+   [
+    -17.315339,
+    14.806788
+   ],
+   [
+    -17.314481,
+    14.806954
+   ],
+   [
+    -17.313837,
+    14.805958
+   ],
+   [
+    -17.313193,
+    14.806249
+   ],
+   [
+    -17.311691,
+    14.806456
+   ],
+   [
+    -17.310618,
+    14.806871
+   ],
+   [
+    -17.309116,
+    14.806788
+   ],
+   [
+    -17.308043,
+    14.806996
+   ],
+   [
+    -17.307185,
+    14.806456
+   ],
+   [
+    -17.306842,
+    14.805626
+   ],
+   [
+    -17.307185,
+    14.804589
+   ],
+   [
+    -17.307957,
+    14.803967
+   ],
+   [
+    -17.308043,
+    14.803137
+   ],
+   [
+    -17.308687,
+    14.802307
+   ],
+   [
+    -17.30976,
+    14.801685
+   ],
+   [
+    -17.310618,
+    14.800855
+   ],
+   [
+    -17.311477,
+    14.80044
+   ],
+   [
+    -17.312764,
+    14.800647
+   ],
+   [
+    -17.313837,
+    14.800232
+   ],
+   [
+    -17.31491,
+    14.799817
+   ],
+   [
+    -17.315768,
+    14.79961
+   ],
+   [
+    -17.316412,
+    14.799403
+   ],
+   [
+    -17.317141,
+    14.800025
+   ],
+   [
+    -17.317914,
+    14.800647
+   ],
+   [
+    -17.318558,
+    14.801477
+   ],
+   [
+    -17.31933,
+    14.8021
+   ],
+   [
+    -17.319201,
+    14.803137
+   ],
+   [
+    -17.318343,
+    14.803967
+   ],
+   [
+    -17.317914,
+    14.804506
+   ],
+   [
+    -17.316626,
+    14.805004
+   ],
+   [
+    -17.315768,
+    14.805834
+   ]
+  ],
+  "lst": {
+   "site": 39.6,
+   "abords": 35.94,
+   "ecart": 3.66
+  },
+  "surface_ha": 73.2
+ }
+]

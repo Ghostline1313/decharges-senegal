@@ -1,0 +1,130 @@
+// [région, département, commune, nom, X UTM 28N, Y UTM 28N]
+var SITES = [
+  ["Thiès","Tivaouane","Tivaouane","Sortie vers Pire",307746,1655441],
+  ["Thiès","Mbour","Sindia","Sortie vers Dakar (RN1)",284700,1602426],
+  ["Thiès","Mbour","Sindia","Sortie vers Dakar (RN1)",284877,1602491],
+  ["Thiès","Thies","Thies Ouest","Sortie vers Sindia",290126,1632426],
+  ["Thiès","Tivaouane","Mekhe","Sortie vers Louga",323217,1671219],
+  ["Thiès","Tivaouane","Darou Khoudoss","Darou Lindiane",295965,1673239],
+  ["Thiès","Mbour","Thiadiaye","ROUTE FISSEL EN FACE LYCEE",317299,1595987],
+  ["Thiès","Mbour","Thiadiaye","Deuxième site",316337,1594085],
+  ["Thiès","Mbour","Popenguine","Sans nom",272832,1611400],
+  ["Thiès","Tivaouane","Cherif Lo","SUR LA ROUTE A L’INTERIEUR",302291,1649683],
+  ["Thiès","Mbour","Sindia","Sans nom",278681,1602493],
+  ["Louga","Linguere","Dahra","Derrière le château d'eau",449525,1697160],
+  ["Louga","Kebemer","Darou Mousty","SITE 1",386754,1664167],
+  ["Louga","Kebemer","Darou Mousty","SITE2",388512,1664288],
+  ["Louga","Kebemer","Sagatta Gueth","Sortie vers Touba",375082,1688878],
+  ["Louga","Kebemer","Kebemer","Derrière Cimetière",346035,1700010],
+  ["Louga","Louga","Coki","SITE 1 PRES DES MAISONS",393906,1714672],
+  ["Louga","Louga","Coki","SITE2 SUR LA ROUTE",394979,1714925],
+  ["Louga","Kebemer","Ngourane Ouolof","PRES DE LA ROUTE",356758,1710913],
+  ["Louga","Kebemer","Ngourane Ouolof","CVD",357542,1711621],
+  ["Louga","Linguere","Linguere","SUR LA ROUTE",489453,1701671],
+  ["Louga","Linguere","Linguere","DERRIER LES EAUX ET FORETS",488725,1701259],
+  ["Louga","Linguere","Linguere","SITE 3 MEME CHEMIN DERRIER EAUX ET FORETS",488921,1701602],
+  ["Louga","Louga","Nguidile","Sortis lompoule",365317,1729623],
+  ["Louga","Louga","Louga","CET SERAS",370455,1725509],
+  ["Diourbel","Mbacke","Touba Mosquee","BAKHYA",409147,1645355],
+  ["Diourbel","Diourbel","Tocky Gare","SUR LA ROUTE",370439,1617173],
+  ["Diourbel","Bambey","Ngogom","Sans nom",343595,1626882],
+  ["Kaolack","Nioro Du Rip","Nioro Du Rip","Sortie vers Paoskoto",415546,1521594],
+  ["Kaolack","Guinguineo","Gagnick","Décharge de Guinguinéo",396040,1576404],
+  ["Kaolack","Nioro Du Rip","Wack Ngouna","carrière",385608,1521492],
+  ["Kaolack","Nioro Du Rip","Keur Mandongo","CEVT",385449,1529113],
+  ["Kaolack","Nioro Du Rip","Keur Mandongo","CET",385448,1529061],
+  ["Kaolack","Nioro Du Rip","Keur Mandongo","DECHARGE",385528,1529072],
+  ["Kaolack","Nioro Du Rip","Porokhane","Décharge sur carrière",409386,1511816],
+  ["Kaffrine","Birkilane","Keur Mboucki","Pres du lycée",420613,1561649],
+  ["Kaolack","Guinguineo","Ngathie Naoude","Sans nom",403996,1562536],
+  ["Kaolack","Guinguineo","Mbadakhoune","Thioffack",386678,1568273],
+  ["Fatick","Fatick","Mbelacadiao","Décharge de Fatick",348474,1576953],
+  ["Fatick","Gossas","Ouadiour","GOSSAS délibération sur 2ha sur carrière",384998,1600007],
+  ["Fatick","Foundiougne","Passy","Décharge avec incinérateur et clôturée",364140,1545651],
+  ["Fatick","Foundiougne","Diossong","Décharge Sokone",351644,1536203],
+  ["Fatick","Foundiougne","Toubacouta","Décharge de Karang avec délibération",346707,1506530],
+  ["Fatick","Foundiougne","Foundiougne","Décharge cite Benoit HLM",342629,1561542],
+  ["Kaffrine","Malem Hodar","Malem Hoddar","Décharge clôturée",468897,1559229],
+  ["Kaffrine","Kaffrine","Kaffrine","Décharge de Kaffrine",442887,1560888],
+  ["Kaffrine","Koungheul","Koungheul","Décharge sortie vers Tamba",522455,1544867],
+  ["Saint-Louis","Saint-Louis","Gandon","GANDON",346828,1763879],
+  ["Saint-Louis","Podor","Fanaye","RD TOLL",482502,1818738],
+  ["Saint-Louis","Dagana","Dagana","Dagana",447311,1826004],
+  ["Saint-Louis","Dagana","Diama","ROSS BETHIO",377165,1800336],
+  ["Saint-Louis","Dagana","Diama","Sans nom",377963,1798384],
+  ["Saint-Louis","Dagana","Diama","Sans nom",377950,1798586],
+  ["Saint-Louis","Dagana","Diama","Décharge principale",376935,1798984],
+  ["Saint-Louis","Podor","Guede Village","Sortie vers aérodrome",503399,1843568],
+  ["Saint-Louis","Podor","Gamadji Sare","Ndioum",535120,1824777],
+  ["Matam","Matam","Matam","Décharge MATAM",685675,1733738],
+  ["Matam","Matam","Agnam Civol","SITE 1",643001,1769685],
+  ["Matam","Matam","Agnam Civol","SITE 2",643695,1766932],
+  ["Matam","Matam","Ogo","Sans nom",679091,1724054],
+  ["Tambacounda","Bakel","Bakel","Sortie vers Ouarassogui",770675,1646883],
+  ["Tambacounda","Tambacounda","Netteboulou","Décharge Tamba",644133,1517653],
+  ["Tambacounda","Bakel","Kidira","Décharge clôturée",797975,1599228],
+  ["Tambacounda","Goudiry","Goudiry","Décharge sur carrière",744507,1569432],
+  ["Tambacounda","Tambacounda","Sinthiou Maleme","Décharge loin de la route",615595,1528211],
+  ["Tambacounda","Tambacounda","Koussanar","Sur la route de makka koulibanta",597616,1531525],
+  ["Tambacounda","Koumpentoum","Maleme Niani","Derrière le village sur carrière",577152,1541877],
+  ["Tambacounda","Koumpentoum","Koumpentoum","Décharge Koumpentoum",546590,1544088],
+  ["Kédougou","Kedougou","Kedougou","Décharge de Kédoudou",808324,1392340],
+  ["Ziguinchor","Ziguinchor","Enampore","MAMATORO",355863,1387727],
+  ["Ziguinchor","Oussouye","Djembering","DIEMBERING",308925,1374908],
+  ["Ziguinchor","Bignona","Tenghory","BIGNONA",366127,1417955],
+  ["Dakar","Gudiawaye","Malika","Mbeubeuss",250752,1637719]
+];
+// Contours réels numérisés sur image haute résolution (indice du site : contour)
+var CONTOURS = {
+  25: [[-15.847796,14.887296],[-15.847152,14.886861],[-15.846294,14.887856],[-15.845007,14.887815],[-15.84447,14.887275],[-15.843183,14.887027],[-15.842968,14.886301],[-15.84329,14.885575],[-15.843462,14.884745],[-15.843183,14.884227],[-15.843397,14.883397],[-15.843462,14.882464],[-15.843612,14.881738],[-15.843793,14.881082],[-15.844712,14.880397],[-15.845895,14.880371],[-15.847077,14.880549],[-15.849179,14.880397],[-15.849298,14.880464],[-15.850371,14.880506],[-15.851229,14.880319],[-15.85241,14.880506],[-15.85359,14.880381],[-15.854555,14.880672],[-15.855012,14.881209],[-15.854697,14.882225],[-15.854907,14.882936],[-15.855616,14.883494],[-15.855414,14.884123],[-15.85359,14.884579],[-15.851229,14.884787],[-15.850371,14.885575],[-15.849298,14.886197],[-15.848654,14.886985]],
+  72: [[-17.315339,14.806788],[-17.314481,14.806954],[-17.313837,14.805958],[-17.313193,14.806249],[-17.311691,14.806456],[-17.310618,14.806871],[-17.309116,14.806788],[-17.308043,14.806996],[-17.307185,14.806456],[-17.306842,14.805626],[-17.307185,14.804589],[-17.307957,14.803967],[-17.308043,14.803137],[-17.308687,14.802307],[-17.30976,14.801685],[-17.310618,14.800855],[-17.311477,14.80044],[-17.312764,14.800647],[-17.313837,14.800232],[-17.31491,14.799817],[-17.315768,14.79961],[-17.316412,14.799403],[-17.317141,14.800025],[-17.317914,14.800647],[-17.318558,14.801477],[-17.31933,14.8021],[-17.319201,14.803137],[-17.318343,14.803967],[-17.317914,14.804506],[-17.316626,14.805004],[-17.315768,14.805834]]
+};
+var D0=ee.Date('2025-01-01'),D1=ee.Date('2026-12-26');
+var geo=ee.FeatureCollection(SITES.map(function(s,i){return ee.Feature(CONTOURS[i]?ee.Geometry.Polygon([CONTOURS[i]]):ee.Geometry.Point([s[4],s[5]],'EPSG:32628').transform('EPSG:4326',1).buffer(150),{i:i})}));
+var ctr=geo.map(function(f){return f.setGeometry(f.geometry().centroid(1))});
+var emprise=ee.Geometry.Rectangle([-17.8,12.2,-11.8,16.9]);
+var terre=ee.ImageCollection('ESA/WorldCover/v200').filterBounds(ee.Geometry.Rectangle([-18,12,-11,17])).mosaic().neq(80).unmask(0);
+// anneau de référence 15-30 km ; site = emprise de la décharge
+var Z=geo.map(function(f){return f.set('z',0)}).merge(ctr.map(function(f){return f.setGeometry(f.geometry().buffer(30000,200).difference(f.geometry().buffer(15000,200),200)).set('z',1)}));
+function morceaux(cle,obj){var s=JSON.stringify(obj),n=Math.ceil(s.length/4000);for(var k=0;k<n;k++)print('ZQ|'+cle+'|'+k+'|'+n+'|'+s.substr(k*4000,4000)+'|');}
+function ar(v,d){return v===null||v===undefined?null:Number(Number(v).toFixed(d));}
+var P='COPERNICUS/S5P/OFFL/L3_';
+var gaz=[['CH4','CH4','CH4_column_volume_mixing_ratio_dry_air',1,0,1],['CO','CO','CO_column_number_density',1e3,0,3],
+['NO2','NO2','tropospheric_NO2_column_number_density',1e6,1,2],['SO2','SO2','SO2_column_number_density',1e6,1,1],
+['HCHO','HCHO','tropospheric_HCHO_column_number_density',1e6,1,1],['O3','O3','O3_column_number_density',1e3,0,2],['AER','AER_AI','absorbing_aerosol_index',1,0,3]];
+var file=[],res={},reste={},err=[];
+function ajoute(cle,k,fabrique){file.push([cle,k,fabrique,0]);reste[cle]=(reste[cle]||0)+1;res[cle]=res[cle]||{};}
+gaz.forEach(function(g){
+ var col=ee.ImageCollection(P+g[1]).filterDate(D0,D1).filterBounds(emprise).map(function(i){
+  var v=i.select([g[2]],['v']).multiply(g[3]).toDouble(); if(g[4])v=v.updateMask(i.select('cloud_fraction').lt(0.3)); return v.copyProperties(i,['system:time_start']);});
+ for(var k=0;k<24;k++)(function(k){ajoute(g[0],k,function(){var d=D0.advance(k,'month');
+  return col.filterDate(d,d.advance(1,'month')).mean().updateMask(terre).reduceRegions({collection:Z,reducer:ee.Reducer.mean(),scale:1113.2}).reduceColumns(ee.Reducer.toList(3),['i','z','mean']).get('list');});})(k);
+});
+var era=ee.ImageCollection('ECMWF/ERA5_LAND/DAILY_AGGR').filterDate(D0,D1).select(['temperature_2m','dewpoint_temperature_2m','u_component_of_wind_10m','v_component_of_wind_10m','total_precipitation_sum'],['T','Td','u','v','P']);
+var cams=ee.ImageCollection('ECMWF/CAMS/NRT').filterDate(D0,D1).filter(ee.Filter.eq('model_initialization_hour',0)).filter(ee.Filter.inList('model_forecast_hour',[3,9,15,21])).select(['particulate_matter_d_less_than_25_um_surface','particulate_matter_d_less_than_10_um_surface'],['PM25','PM10']);
+var z12=ctr.map(function(f){return f.buffer(12000)});
+var vi=ee.ImageCollection('NASA/LANCE/SNPP_VIIRS/C2').filterDate(D0,D1).merge(ee.ImageCollection('NASA/LANCE/NOAA20_VIIRS/C2').filterDate(D0,D1));
+var gf=geo.map(function(f){return f.buffer(375,20)});
+for(var k=0;k<24;k++)(function(k){
+ var d=D0.advance(k,'month'),e=d.advance(1,'month');
+ ajoute('MET',k,function(){var c=era.filterDate(d,e);return c.mean().addBands(c.select(['P'],['S']).sum()).reduceRegions({collection:z12,reducer:ee.Reducer.mean(),scale:11132}).reduceColumns(ee.Reducer.toList(6),['i','T','Td','u','v','S']).get('list')});
+ ajoute('PM',k,function(){return cams.filterDate(d,e).mean().multiply(1e9).reduceRegions({collection:ctr,reducer:ee.Reducer.mean(),scale:44528}).reduceColumns(ee.Reducer.toList(3),['i','PM25','PM10']).get('list')});
+ ajoute('FEU',k,function(){return ee.FeatureCollection(vi.filterDate(d,e).map(function(im){return im.select('frp').reduceRegions({collection:gf,reducer:ee.Reducer.max().setOutputs(['frp']),scale:375}).filter(ee.Filter.notNull(['frp'])).map(function(f){return ee.Feature(null,{i:f.get('i'),frp:f.get('frp'),j:im.date().format('YYYY-MM-dd')})})}).flatten()).reduceColumns(ee.Reducer.toList(3),['i','j','frp']).get('list')});
+})(k);
+function L(id){return ee.ImageCollection(id).filterDate(D0,D1).filterBounds(emprise).map(function(i){return i.select('ST_B10').multiply(0.00341802).add(149).subtract(273.15).rename('LST').updateMask(i.select('QA_PIXEL').bitwiseAnd(31).eq(0).and(i.select('ST_QA').multiply(0.01).lt(5)))});}
+var lst=L('LANDSAT/LC08/C02/T1_L2').merge(L('LANDSAT/LC09/C02/T1_L2')).mean().updateMask(terre).toFloat();
+var pj=ee.Projection('EPSG:32628').atScale(30);
+var gr=ee.Image.pixelCoordinates(pj).floor().toInt();
+for(var i=0;i<SITES.length;i++)(function(i){ajoute('LST',i,function(){var g=ee.Feature(geo.filter(ee.Filter.eq('i',i)).first()).geometry();
+ return lst.addBands(gr).reduceRegion({reducer:ee.Reducer.toList(3),geometry:g.buffer(45,5),crs:pj,scale:30}).get('list');});})(i);
+var OR=['NO2','CH4','AER','FEU','LST','CO','MET','PM','SO2','HCHO','O3'];file.sort(function(a,b){return OR.indexOf(a[0])-OR.indexOf(b[0])||a[1]-b[1]});
+var t0=Date.now(),tot=file.length,fini=0;
+function suivant(){if(!file.length)return;var j=file.shift();
+ j[2]().evaluate(function(r,e){
+  if(e&&j[3]<8){j[3]++;file.push(j);suivant();return;}
+  if(e)err.push(j[0]+j[1]+':'+e.slice(0,80));else res[j[0]][j[1]]=r.map(function(x){return x.map(function(v){return typeof v==='number'?ar(v,j[0]==='LST'?1:4):v})});
+  if(++fini%10===0)print('ZP '+fini+'/'+tot+' '+Math.round((Date.now()-t0)/1000)+'s '+err.length);
+  if(--reste[j[0]]===0)morceaux(j[0],res[j[0]]);
+  if(fini===tot)print('ZFIN '+err.length+' '+err.join(' ; ').slice(0,600));
+  suivant();});}
+for(var w=0;w<4;w++)suivant();

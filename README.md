@@ -1,2 +1,42 @@
-# decharges-senegal
-Carte des décharges du Sénégal : feux, température du sol et gaz mesurés par satellite
+# Décharges du Sénégal
+
+Carte web de 73 décharges du Sénégal : feux, température du sol, gaz et aérosols mesurés par satellite de janvier 2025 à décembre 2026.
+
+**Application :** https://ghostline1313.github.io/decharges-senegal/
+
+## Ce que montre l'application
+
+- La liste des décharges, classée selon l'indicateur choisi, avec filtre par région et recherche.
+- Pour chaque site : température du sol découpée sur la limite de la décharge, gaz comparés à une référence régionale (15 à 30 km), évolution mensuelle et jours de feu.
+- Le téléchargement des résultats en CSV et en GeoJSON.
+
+## Contenu du dépôt
+
+| Dossier | Rôle |
+|---|---|
+| `index.html`, `app.js`, `style.css` | L'application, sans étape de compilation |
+| `data/decharges.json` | Sites, moyennes et séries mensuelles |
+| `data/pixels/` | Pixels Landsat de 30 m découpés, un fichier par site |
+| `gee/carte_decharges.js` | Script Earth Engine interactif, un bilan par décharge |
+| `gee/calcul_donnees.js` | Calcul Earth Engine qui produit les données de l'application |
+| `outils/` | Liste des sites et assemblage des données |
+
+## Mettre à jour
+
+1. Modifier `outils/sites.json`, par exemple pour ajouter un `contour` (`[[lon, lat], ...]`), et reporter le changement en tête de `gee/calcul_donnees.js`.
+2. Lancer `gee/calcul_donnees.js` dans Earth Engine et réunir les morceaux affichés dans la console (`ZQ|clé|numéro|total|texte|`) dans un fichier `atmosphere.json`.
+3. Lancer `python outils/construire_donnees.py atmosphere.json outils/sites.json` (nécessite `numpy scipy pyproj shapely`).
+
+Le calcul complet consomme une part importante du quota mensuel gratuit d'Earth Engine.
+
+Essai en local : `python -m http.server`, puis http://localhost:8000.
+
+## Limites
+
+- Seules Bakhya et Mbeubeuss ont un contour réel. Les autres sites sont des points GPS représentés par un disque de 150 m.
+- Un pixel Sentinel-5P mesure environ 5,5 km : les valeurs de gaz incluent le voisinage de la décharge et ne prouvent pas l'origine d'un écart.
+- PM2,5, PM10 et météo viennent de modèles régionaux.
+
+## Sources
+
+Copernicus Sentinel-5P, USGS/NASA Landsat 8 et 9, NASA LANCE VIIRS, ECMWF CAMS et ERA5-Land, via Google Earth Engine. Positions des sites : SONAGED. Fond de carte : Esri et OpenStreetMap. Carte : Leaflet (licence BSD).

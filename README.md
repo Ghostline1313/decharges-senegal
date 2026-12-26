@@ -7,8 +7,8 @@ Carte web de 73 décharges du Sénégal : feux, température du sol, gaz et aér
 ## Ce que montre l'application
 
 - La liste des décharges, classée selon l'indicateur choisi, avec filtre par région et recherche.
-- Pour chaque site : température du sol découpée sur la limite de la décharge, gaz comparés à une référence régionale (15 à 30 km), évolution mensuelle et jours de feu.
-- Le téléchargement des résultats en CSV et en GeoJSON.
+- Un clic sur une décharge ouvre son tableau de bord : température du sol découpée sur la limite, gaz comparés à une référence régionale (15 à 30 km), jours de feu, particules, température de l'air et pluie.
+- Les données de chaque site s'exportent en CSV, GeoJSON et PDF ; celles de tous les sites en CSV et GeoJSON.
 
 ## Contenu du dépôt
 

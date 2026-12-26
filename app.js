@@ -20,7 +20,7 @@ const INDIC = {
   feux: {nom: 'Jours de feu détectés', v: s => s.feux.length, f: v => nf(v, 0) + ' j', pal: PAL_FEU, seq: true},
   lst:  {nom: 'Sol plus chaud que ses abords (°C)', v: s => s.lst.ecart, f: v => sg(v, 1) + ' °C', pal: PAL_DIV}
 };
-let D, carte, points, couche, courant = null, serie = 'NO2', demande = 0;
+let D, carte, mini, pixels = null, points, courant = null, serie = 'NO2', demande = 0;
 
 function couleur(pal, t) {
   t = Math.max(0, Math.min(1, t)) * (pal.length - 1);
@@ -49,84 +49,149 @@ function majListe() {
     const v = ind.v(s);
     L_point(s, v == null ? '#999' : couleur(ind.pal, position(ind, v, b)), v == null ? 'n.d.' : ind.f(v));
   });
-  if (!courant) legende(ind.nom, ind.pal, b.map(ind.f), ind.seq ? 'Échelle resserrée vers les fortes valeurs' : 'Écart par rapport au voisinage');
+  legende(ind.nom, ind.pal, b.map(ind.f), ind.seq ? 'Échelle resserrée vers les fortes valeurs' : 'Écart par rapport au voisinage');
 }
 function L_point(s, c, txt) {
-  window.L.circleMarker([s.lat, s.lon], {radius: s.id === courant ? 0 : 9, color: '#1b241c', weight: 1.5, fillColor: c, fillOpacity: s.id === courant ? 0 : .95, opacity: s.id === courant ? 0 : 1})
+  window.L.circleMarker([s.lat, s.lon], {radius: 9, color: '#1b241c', weight: 1.5, fillColor: c, fillOpacity: .95})
     .bindTooltip(`<b>${esc(s.commune)}</b> · ${esc(s.nom)}<br>${txt}`).on('click', () => ouvrir(s.id)).addTo(points);
 }
-function legende(t, pal, b, note) {
-  $('#legende').innerHTML = `<b>${esc(t)}</b><div class="barre" style="background:linear-gradient(90deg,${pal.join(',')})"></div><div class="bornes"><span>${b[0]}</span><span>${b[1]}</span></div><span>${esc(note)}</span>`;
+function echelle(t, pal, b, note) {
+  return `<b>${esc(t)}</b><div class="barre" style="background:linear-gradient(90deg,${pal.join(',')})"></div><div class="bornes"><span>${b[0]}</span><span>${b[1]}</span></div><span>${esc(note)}</span>`;
 }
-async function ouvrir(id, zoom = true) {
+function legende(...x) { $('#legende').innerHTML = echelle(...x); }
+function vue() { carte.fitBounds(D.sites.map(s => [s.lat, s.lon]), {padding: [30, 30], animate: false}); }
+function moy(t) { const v = (t || []).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
+function dateFr(j) { const [a, m, d] = j.split('-'); return `${+d} ${MOIS[m - 1]} ${a}`; }
+function moisFr(m) { const [a, b] = m.split('-'); return MOIS[b - 1] + ' ' + a; }
+const sat = o => window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, attribution: 'Imagerie © Esri, Maxar, Earthstar Geographics', ...o});
+
+/* ---------- Tableau de bord d'une décharge ---------- */
+function fermer() { if ($('#fiche').open) $('#fiche').close(); }
+function apresFermeture() {
+  courant = null; pixels = null; demande++; cacher(); if (mini) { mini.remove(); mini = null; }
+  $('#fiche').innerHTML = ''; history.replaceState(null, '', location.pathname); majListe();
+}
+function ouvrir(id) {
   const s = D.sites.find(x => x.id === id); if (!s) return;
-  courant = id; const n = ++demande; history.replaceState(null, '', '#' + id);
-  if (!s.series[serie]) serie = Object.keys(s.series)[0];
-  majListe(); fiche(s); couche.clearLayers(); carte.invalidateSize();
-  const lim = window.L.polygon(s.limite, {color: '#e0201b', weight: 3, fill: false, interactive: false}).addTo(couche);
-  if (zoom) carte.fitBounds(lim.getBounds(), {padding: [40, 40], maxZoom: 18, animate: false});
-  if (innerWidth <= 900) $('#carte-zone').scrollIntoView();
-  legende('Température du sol (°C)', PAL_T, ['…', '…'], 'Chargement des pixels');
+  if (mini) { mini.remove(); mini = null; }
+  courant = id; pixels = null; const n = ++demande, f = $('#fiche'); history.replaceState(null, '', '#' + id);
+  if (!s.gaz[serie]) serie = Object.keys(s.gaz)[0];
+  const rang = D.sites.filter(x => x.feux.length > s.feux.length).length + 1, m = s.meteo;
+  const cle = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`, g = k => s.gaz[k];
+  f.innerHTML = `<div class="tete"><img class="logo" src="img/logo-sonaged.png" alt="SONAGED" width="46" height="54"><div><h2 id="titre">${esc(s.commune)} · ${esc(s.nom)}</h2><p>${esc(s.dept)}, région de ${esc(s.region)} · ${s.lat.toFixed(5)}, ${s.lon.toFixed(5)} · ${moisFr(D.mois[0])} à ${moisFr(D.mois.at(-1))}</p></div>
+   <div class="actions"><span>Exporter</span><button type="button" data-x="mois">Séries mensuelles CSV</button><button type="button" data-x="feux">Feux CSV</button><button type="button" data-x="geo">GeoJSON</button><button type="button" data-x="pdf">PDF</button><button type="button" class="fort" data-x="fermer">Fermer</button></div></div>
+  <div class="grille">
+   <div class="cles">${cle(s.feux.length, 'jours de feu' + (s.feux.length ? `, ${rang}${rang === 1 ? 'er' : 'e'} rang sur ${D.sites.length}` : ''))}${cle(sg(s.lst.ecart, 1) + ' °C', 'sol, par rapport aux abords')}${cle(g('NO2') ? sg(g('NO2').e, 1) : 'n.d.', 'écart de NO₂ (µmol/m²)')}${cle(g('CH4') ? sg(g('CH4').e, 1) : 'n.d.', 'écart de CH₄ (ppb)')}${cle(nf(moy(s.pm?.PM10), 0), 'PM10 (µg/m³), modèle régional')}${cle(s.surface ? nf(s.surface, 1) + ' ha' : 'n.d.', s.surface ? 'surface tracée' : 'surface, contour à tracer')}</div>
+   <section class="bloc l5 b-carte"><h3>Température du sol sur la décharge</h3><div id="mini"></div><div id="mini-leg"></div></section>
+   <section class="bloc l7"><div class="titre-g"><h3>Évolution mensuelle</h3><select id="serie" aria-label="Gaz affiché">${Object.keys(GAZ).filter(k => s.gaz[k]).map(k => `<option value="${k}">${esc(GAZ[k].nom)}</option>`).join('')}</select></div><div id="g-gaz"></div>
+    <table style="margin-top:10px"><thead><tr><th>Paramètre</th><th>Décharge</th><th>Référence</th><th>Écart</th></tr></thead><tbody>${Object.keys(GAZ).filter(k => s.gaz[k]).map(k => { const x = s.gaz[k], d = GAZ[k].d; return `<tr><td><button type="button" data-g="${k}">${esc(GAZ[k].nom)}</button></td><td>${nf(x.s, d)} ${GAZ[k].u}</td><td>${nf(x.r, d)}</td><td class="${x.net ? 'net' : ''}">${sg(x.e, Math.max(d, 1))}${x.net ? (x.e > 0 ? ' ▲ net' : ' ▼ net') : ''}</td></tr>`; }).join('')}</tbody></table>
+    <p class="note">Référence : moyenne entre 15 et 30 km. « net » : écart régulier d'un mois à l'autre. Un pixel de gaz (5,5 km) inclut le voisinage et n'indique pas l'origine de l'écart.</p></section>
+   <section class="bloc l6"><h3>Jours de feu par mois</h3><div id="g-feux"></div><p class="note">${s.feux.length ? 'Derniers feux : ' + s.feux.slice(-5).reverse().map(x => dateFr(x[0])).join(', ') : 'Aucun feu détecté sur la période.'}</p></section>
+   <section class="bloc l6"><h3>Répartition des températures du sol</h3><div id="g-hist"><p class="note">Chargement des pixels…</p></div></section>
+   <section class="bloc l4"><h3>Particules (modèle régional)</h3><div id="g-pm"></div></section>
+   <section class="bloc l4"><h3>Température de l'air</h3><div id="g-t"></div></section>
+   <section class="bloc l4"><h3>Pluie</h3><div id="g-p"></div></section>
+   <section class="bloc l12"><details><summary>Tableau des valeurs mensuelles</summary><div class="defile">${tableMois(s)}</div></details>${m ? `<p class="note">Vent dominant : il vient ${m.sec} de novembre à avril, et ${m.hum} de juin à septembre. Humidité moyenne : ${nf(moy(m.HR), 0)} %.</p>` : ''}</section>
+  </div>`;
+  if (!f.open) f.showModal(); f.scrollTop = 0; majListe();
+  f.querySelectorAll('[data-g]').forEach(b => b.onclick = () => choisir(s, b.dataset.g));
+  $('#serie').onchange = e => choisir(s, e.target.value);
+  f.querySelectorAll('[data-x]').forEach(b => b.onclick = () => ({mois: () => csvMois(s), feux: () => csvFeux(s), geo: () => geoSite(s), pdf: imprimer, fermer})[b.dataset.x]());
+  choisir(s, serie);
+  barres('#g-feux', D.mois.map(k => s.feux.filter(x => x[0].startsWith(k)).length), {coul: '#c2521b', u: 'jours de feu', d: 0, h: 190, w: 560});
+  if (s.pm) courbes('#g-pm', [{nom: 'PM10', c: ROUGE, v: s.pm.PM10}, {nom: 'PM2,5', c: BLEU, v: s.pm.PM25}], {u: 'µg/m³', d: 0, zero: true});
+  if (m) { courbes('#g-t', [{nom: 'Température', c: ROUGE, v: m.T}], {u: '°C', d: 1}); barres('#g-p', s.series.pluie[0], {coul: BLEU, u: 'mm', d: 0}); }
+  miniCarte(s, n);
+}
+function choisir(s, k) {
+  serie = k; $('#serie').value = k; $('#fiche').querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === k));
+  const [a, b] = s.series[k];
+  courbes('#g-gaz', [{nom: 'Décharge', c: ROUGE, v: a}, {nom: 'Référence', c: BLEU, v: b}], {u: GAZ[k].u, d: Math.max(1, GAZ[k].d), w: 720, h: 230});
+}
+async function miniCarte(s, n) {
+  mini = window.L.map('mini', {maxZoom: 19, zoomSnap: .25, scrollWheelZoom: false}); sat().addTo(mini); window.L.control.scale({imperial: false}).addTo(mini);
+  mini.createPane('pixels').style.cssText += ';z-index:390;opacity:.85';
+  const lim = window.L.polygon(s.limite, {color: '#e0201b', weight: 3, fill: false, interactive: false}).addTo(mini);
+  const cadrer = () => { if (n !== demande) return; mini.invalidateSize({animate: false}); mini.fitBounds(lim.getBounds(), {padding: [14, 14], maxZoom: 18, animate: false}); };
+  cadrer(); requestAnimationFrame(cadrer);
   try {
-    const r = await fetch(`data/pixels/${id}.json`); if (!r.ok) throw 0;
-    const px = await r.json(); if (n !== demande) return;
+    const r = await fetch(`data/pixels/${s.id}.json`); if (!r.ok) throw 0;
+    const px = await r.json(); if (n !== demande) return; pixels = px;
     const v = px.map(p => p[0]).sort((a, b) => a - b), a = v[Math.floor(v.length * .02)], b = Math.max(v[Math.floor((v.length - 1) * .98)], a + .5);
     const rendu = window.L.canvas({padding: .3, pane: 'pixels'});
     px.forEach(p => { const c = couleur(PAL_T, (p[0] - a) / (b - a));
-      window.L.polygon(p.slice(1), {renderer: rendu, stroke: true, weight: 1, color: c, fillColor: c, fillOpacity: 1, opacity: 1, pane: 'pixels'}).bindTooltip(nf(p[0], 1) + ' °C', {sticky: true}).addTo(couche); });
-    lim.bringToFront();
-    legende('Température moyenne du sol (°C)', PAL_T, [nf(a, 1), nf(b, 1)], s.contour ? 'Pixels découpés sur la limite réelle' : 'Pixels découpés sur un disque de 150 m');
-  } catch (e) { if (n === demande) legende('Température du sol (°C)', PAL_T, ['', ''], 'Pixels indisponibles pour ce site'); }
+      window.L.polygon(p.slice(1), {renderer: rendu, weight: 1, color: c, fillColor: c, fillOpacity: 1, opacity: 1, pane: 'pixels'}).bindTooltip(nf(p[0], 1) + ' °C', {sticky: true}).addTo(mini); });
+    $('#mini-leg').innerHTML = echelle('Température moyenne (°C)', PAL_T, [nf(a, 1), nf(b, 1)], s.contour ? 'Pixels de 30 m découpés sur la limite réelle' : 'Site connu par un point GPS : découpe sur un disque de 150 m, pas sur le contour réel');
+    histogramme(v); cadrer();
+  } catch (e) { if (n === demande) { $('#mini-leg').textContent = 'Pixels indisponibles pour ce site.'; $('#g-hist').innerHTML = '<p class="note">Pixels indisponibles.</p>'; } }
 }
-function fermer() {
-  courant = null; demande++; couche.clearLayers(); $('#fiche').hidden = true; history.replaceState(null, '', location.pathname);
-  carte.invalidateSize(); majListe(); vue();
+function histogramme(v) {
+  const e = v.at(-1) - v[0], pas = [.1, .2, .5, 1, 2].find(p => e / p <= 14) || 5, k0 = Math.floor(v[0] / pas + 1e-6), nb = Math.floor(v.at(-1) / pas + 1e-6) - k0 + 1;
+  const c = Array(nb).fill(0); v.forEach(x => c[Math.min(nb - 1, Math.max(0, Math.floor(x / pas + 1e-6) - k0))]++);
+  const d = pas < 1 ? 1 : 0, saut = Math.ceil(nb / 8);
+  barres('#g-hist', c.map(x => 100 * x / v.length), {coul: '#467049', u: '% de la surface', d: 0, dt: 1, h: 190, w: 560, noms: c.map((_, i) => `${nf((k0 + i) * pas, d)} à ${nf((k0 + i + 1) * pas, d)} °C`), axe: i => i % saut ? '' : nf((k0 + i) * pas, d) + '°'});
 }
-function vue() { carte.fitBounds(D.sites.map(s => [s.lat, s.lon]), {padding: [30, 30], animate: false}); }
-function moy(t) { const v = t.filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
-function fiche(s) {
-  const f = $('#fiche'), der = s.feux.slice().reverse(), m = s.meteo;
-  f.hidden = false; f.scrollTop = 0;
-  f.innerHTML = `<button id="fermer" type="button" aria-label="Fermer la fiche">×</button>
-  <h2>${esc(s.commune)} · ${esc(s.nom)}</h2><p class="lieu">${esc(s.dept)}, région de ${esc(s.region)} · ${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}</p>
-  <div class="cles"><div><b>${s.feux.length}</b><span>jours de feu détectés</span></div><div><b>${sg(s.lst.ecart, 1)} °C</b><span>sol, par rapport aux abords</span></div><div><b>${s.surface ? nf(s.surface, 1) + ' ha' : 'n.d.'}</b><span>${s.surface ? 'surface tracée' : 'surface à tracer'}</span></div></div>
-  ${s.contour ? '' : '<p class="note">Ce site est un point GPS : la limite affichée est un disque de 150 m, pas son contour réel.</p>'}
-  <h3>Gaz et aérosols</h3><table><thead><tr><th>Paramètre</th><th>Site</th><th>Référence</th><th>Écart</th></tr></thead><tbody>${Object.keys(GAZ).filter(g => s.gaz[g]).map(g => { const x = s.gaz[g], d = GAZ[g].d, k = x.net ? 'net ' + (x.e > 0 ? 'haut' : 'bas') : '';
-    return `<tr><td><button type="button" data-g="${g}">${esc(GAZ[g].nom)}</button></td><td>${nf(x.s, d)}</td><td>${nf(x.r, d)}</td><td class="${k}">${sg(x.e, Math.max(d, 1))}${x.net ? ' net' : ''}</td></tr>`; }).join('')}</tbody></table>
-  <p class="note">« net » : écart régulier d'un mois à l'autre. Référence : 15 à 30 km autour. Le pixel de gaz (5,5 km) inclut le voisinage.</p>
-  <h3>Évolution mensuelle</h3><select id="serie" aria-label="Paramètre du graphique">${options(s)}</select><div id="graphe"></div>
-  <h3>Feux détectés</h3>${barresFeux(s)}<p class="jours">${der.length ? 'Derniers : ' + der.slice(0, 5).map(x => dateFr(x[0])).join(' · ') : 'Aucun feu détecté sur la période.'}</p>
-  ${m ? `<h3>Conditions régionales</h3><table><tbody><tr><td>Température de l'air</td><td>${nf(moy(m.T), 1)} °C</td></tr><tr><td>Humidité</td><td>${nf(moy(m.HR), 0)} %</td></tr><tr><td>Vent de novembre à avril</td><td>vient ${m.sec}</td></tr><tr><td>Vent de juin à septembre</td><td>vient ${m.hum}</td></tr>${s.pm ? `<tr><td>PM2,5 / PM10 (modèle)</td><td>${nf(moy(s.pm.PM25), 0)} / ${nf(moy(s.pm.PM10), 0)} µg/m³</td></tr>` : ''}</tbody></table>` : ''}`;
-  $('#fermer').onclick = fermer;
-  f.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { serie = b.dataset.g; $('#serie').value = serie; graphe(s); $('#graphe').scrollIntoView({block: 'nearest'}); });
-  $('#serie').onchange = e => { serie = e.target.value; graphe(s); };
-  graphe(s);
+
+/* ---------- Graphiques ---------- */
+const ROUGE = '#c62828', BLEU = '#1f5fa8';
+function graduations(mn, mx) {
+  const brut = (mx - mn) / 4 || 1, p = 10 ** Math.floor(Math.log10(brut)), pas = [1, 2, 5, 10].map(k => k * p).find(k => k >= brut - 1e-9), t = [];
+  for (let v = Math.ceil(mn / pas - 1e-9) * pas; v <= mx + pas * 1e-6; v += pas) t.push(Math.abs(v) < pas * 1e-6 ? 0 : v);
+  return [t, Math.max(0, -Math.floor(Math.log10(pas) + 1e-9))];
 }
-function options(s) { return Object.keys(s.series).map(k => `<option value="${k}" ${k === serie ? 'selected' : ''}>${esc(nomSerie(k))}</option>`).join(''); }
-function nomSerie(k) { return GAZ[k] ? GAZ[k].nom : {T: 'Température de l\'air', HR: 'Humidité', pluie: 'Pluie', PM25: 'PM2,5 (modèle)', PM10: 'PM10 (modèle)'}[k]; }
-function uniteSerie(k) { return GAZ[k] ? GAZ[k].u : {T: '°C', HR: '%', pluie: 'mm', PM25: 'µg/m³', PM10: 'µg/m³'}[k]; }
-function dateFr(j) { const [a, m, d] = j.split('-'); return `${+d} ${MOIS[m - 1]} ${a}`; }
-function moisFr(m) { const [a, b] = m.split('-'); return MOIS[b - 1] + ' ' + a; }
-function graphe(s) {
-  const [a, b] = s.series[serie], W = 360, H = 170, g = 44, h = 10, bas = 24, n = D.mois.length;
-  const tous = a.concat(b || []).filter(x => x != null); if (!tous.length) { $('#graphe').innerHTML = '<p class="note">Pas de mesure.</p>'; return; }
-  let mn = Math.min(...tous), mx = Math.max(...tous); const e = (mx - mn) * .08 || 1; mn -= e; mx += e;
-  const brut = (mx - mn) / 4, p10 = 10 ** Math.floor(Math.log10(brut)), pas = [1, 2, 5, 10].map(k => k * p10).find(k => k >= brut);
-  const d = Math.max(0, -Math.floor(Math.log10(pas)));
-  const X = i => g + (W - g - 8) * i / (n - 1), Y = v => h + (H - h - bas) * (1 - (v - mn) / (mx - mn));
-  const ligne = t => { let o = '', haut = false; t.forEach((v, i) => { if (v == null) { haut = false; return; } o += (haut ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); haut = true; }); return o; };
-  const pts = (t, c) => t.map((v, i) => v == null ? '' : `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.6" fill="${c}"/>`).join('');
-  let grille = ''; for (let v = Math.ceil(mn / pas) * pas; v <= mx; v += pas) grille += `<line x1="${g}" x2="${W - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#dfe5d8"/><text x="${g - 6}" y="${Y(v) + 4}" text-anchor="end">${nf(v, d)}</text>`;
-  const abs = D.mois.map((m, i) => i % 6 ? '' : `<text x="${X(i)}" y="${H - 7}" text-anchor="${i ? 'middle' : 'start'}">${MOIS[m.slice(5) - 1]} ${m.slice(0, 4)}</text>`).join('');
-  const zones = D.mois.map((m, i) => `<rect x="${X(i) - 6}" y="${h}" width="13" height="${H - h - bas}" fill="transparent"><title>${moisFr(m)} : ${nf(a[i], d + 1)}${b ? ' (référence ' + nf(b[i], d + 1) + ')' : ''} ${uniteSerie(serie)}</title></rect>`).join('');
-  $('#graphe').innerHTML = `<div class="cle-l"><span><i style="background:#c62828"></i>${GAZ[serie] ? 'Décharge' : 'Région du site'}</span>${b ? '<span><i style="background:#1f5fa8"></i>Référence</span>' : ''}<span>${uniteSerie(serie)}</span></div>
-  <svg class="graphe" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(nomSerie(serie))} par mois">${grille}${abs}${b ? `<path d="${ligne(b)}" fill="none" stroke="#1f5fa8" stroke-width="2"/>${pts(b, '#1f5fa8')}` : ''}<path d="${ligne(a)}" fill="none" stroke="#c62828" stroke-width="2"/>${pts(a, '#c62828')}${zones}</svg>`;
+const axeMois = (i, w) => i % (w > 500 ? 3 : 6) ? '' : MOIS[D.mois[i].slice(5) - 1] + (D.mois[i].endsWith('-01') || w <= 500 ? ' ' + D.mois[i].slice(0, 4) : '');
+function courbes(sel, S, {u, d, w = 400, h = 190, zero}) {
+  const el = $(sel), tous = S.flatMap(x => x.v || []).filter(x => x != null); if (!tous.length) { el.innerHTML = '<p class="note">Pas de mesure.</p>'; return; }
+  let mn = zero ? 0 : Math.min(...tous), mx = Math.max(...tous); const e = (mx - mn) * .08 || 1; if (!zero) mn -= e; mx += e;
+  const [gr, dg] = graduations(mn, mx), g = 14 + 7 * Math.max(...gr.map(v => nf(v, dg).length)), n = D.mois.length, X = i => g + (w - g - 14) * i / (n - 1), Y = v => 8 + (h - 34) * (1 - (v - mn) / (mx - mn));
+  const trace = t => { let o = '', haut = false; t.forEach((v, i) => { if (v == null) { haut = false; return; } o += (haut ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); haut = true; }); return o; };
+  const seuls = x => x.v.map((v, i) => v != null && x.v[i - 1] == null && x.v[i + 1] == null ? `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${x.c}"/>` : '').join('');
+  el.innerHTML = `<div class="cle-l">${S.length > 1 ? S.map(x => `<span><i style="background:${x.c}"></i>${x.nom}</span>`).join('') : ''}<span>${u}</span></div><svg class="graphe" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(S.map(x => x.nom).join(' et '))} par mois">${gr.map(v => `<line x1="${g}" x2="${w - 14}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e4e9de"/><text x="${g - 7}" y="${Y(v) + 4}" text-anchor="end">${nf(v, dg)}</text>`).join('')}${D.mois.map((_, i) => axeMois(i, w) ? `<text x="${X(i)}" y="${h - 6}" text-anchor="${i ? 'middle' : 'start'}">${axeMois(i, w)}</text>` : '').join('')}<line class="viseur" y1="8" y2="${h - 26}" stroke="#626160" visibility="hidden"/>${S.slice().reverse().map(x => `<path d="${trace(x.v)}" fill="none" stroke="${x.c}" stroke-width="2" stroke-linejoin="round"/>${seuls(x)}`).join('')}<g class="pts"></g><rect x="${g - 8}" width="${w - g + 6}" height="${h}" fill="transparent"/></svg>`;
+  const svg = el.querySelector('svg'), vis = svg.querySelector('.viseur'), pts = svg.querySelector('.pts');
+  svg.onpointermove = ev => { const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round(((ev.clientX - r.left) * w / r.width - g) / (w - g - 14) * (n - 1))));
+    vis.setAttribute('x1', X(i)); vis.setAttribute('x2', X(i)); vis.setAttribute('visibility', 'visible');
+    pts.innerHTML = S.map(x => x.v[i] == null ? '' : `<circle cx="${X(i)}" cy="${Y(x.v[i])}" r="4.5" fill="${x.c}" stroke="#fff" stroke-width="2"/>`).join('');
+    bulle(ev, `<b>${moisFr(D.mois[i])}</b><br>` + S.map(x => `${x.nom} : ${nf(x.v[i], d)} ${u}`).join('<br>')); };
+  svg.onpointerleave = () => { vis.setAttribute('visibility', 'hidden'); pts.innerHTML = ''; cacher(); };
 }
-function barresFeux(s) {
-  if (!s.feux.length) return '';
-  const c = D.mois.map(m => s.feux.filter(x => x[0].startsWith(m)).length), mx = Math.max(...c), W = 360, H = 78, l = (W - 8) / c.length;
-  return `<svg class="graphe" viewBox="0 0 ${W} ${H}" role="img" aria-label="Jours de feu par mois, maximum ${mx}">` + c.map((v, i) => `<rect x="${4 + i * l}" y="${58 - 44 * v / mx}" width="${l - 2}" height="${44 * v / mx}" fill="#d9541e" rx="1.5"><title>${moisFr(D.mois[i])} : ${v} jour(s)</title></rect>${v === mx && c.indexOf(mx) === i ? `<text x="${4 + i * l + l / 2 - 1}" y="${54 - 44 * v / mx}" text-anchor="middle">${v}</text>` : ''}${i % 6 ? '' : `<text x="${4 + i * l}" y="${H - 5}">${MOIS[D.mois[i].slice(5) - 1]} ${D.mois[i].slice(0, 4)}</text>`}`).join('') + `<line x1="4" x2="${W - 4}" y1="58" y2="58" stroke="#b9c2b0"/></svg>`;
+function barres(sel, v, {coul, u, d, dt = d, w = 400, h = 190, noms, axe}) {
+  const el = $(sel), mx = Math.max(...v.map(x => x || 0)); if (!mx) { el.innerHTML = ''; return; }
+  const [gr0, dg] = graduations(0, mx * 1.08), gr = gr0.filter(x => u !== 'jours de feu' || Number.isInteger(+x.toFixed(6))), g = 14 + 7 * Math.max(...gr.map(x => nf(x, u === 'jours de feu' ? 0 : dg).length)), l = (w - g - 6) / v.length, Y = x => 8 + (h - 34) * (1 - x / (mx * 1.08)), b = h - 26;
+  const barre = (x, i) => { if (!x) return ''; const x0 = g + i * l + 1, la = Math.min(l - 2, 40), y = Y(x), r = Math.min(4, la / 2, b - y); return `<path d="M${x0} ${b}V${y + r}q0 ${-r} ${r} ${-r}h${la - 2 * r}q${r} 0 ${r} ${r}V${b}z" fill="${coul}"/>`; };
+  el.innerHTML = `<div class="cle-l"><span>${u}</span></div><svg class="graphe" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(u)}">${gr.map(x => `<line x1="${g}" x2="${w - 6}" y1="${Y(x)}" y2="${Y(x)}" stroke="#e4e9de"/><text x="${g - 7}" y="${Y(x) + 4}" text-anchor="end">${nf(x, u === 'jours de feu' ? 0 : dg)}</text>`).join('')}${v.map((x, i) => barre(x, i) + ((axe ? axe(i) : axeMois(i, w)) ? `<text x="${g + i * l + 1}" y="${h - 6}">${axe ? axe(i) : axeMois(i, w)}</text>` : '')).join('')}${v.map((x, i) => `<rect data-i="${i}" x="${g + i * l}" y="0" width="${l}" height="${h}" fill="transparent"/>`).join('')}</svg>`;
+  el.querySelectorAll('[data-i]').forEach(r => { const i = +r.dataset.i; r.onpointermove = ev => bulle(ev, `<b>${noms ? noms[i] : moisFr(D.mois[i])}</b><br>${nf(v[i], dt)} ${u}`); r.onpointerleave = cacher; });
 }
+function bulle(ev, t) {
+  const b = $('#bulle'); if (b.parentNode !== $('#fiche')) $('#fiche').append(b); b.innerHTML = t; b.hidden = false;
+  const r = b.getBoundingClientRect(); b.style.left = Math.min(innerWidth - r.width - 8, Math.max(8, ev.clientX + 14)) + 'px'; b.style.top = Math.max(8, ev.clientY - r.height - 12) + 'px';
+}
+function cacher() { const b = $('#bulle'); if (b) { b.hidden = true; if (b.parentNode !== document.body) document.body.append(b); } }
+
+/* ---------- Exports ---------- */
+const nomFic = s => 'decharge_' + String(s.id).padStart(2, '0') + '_' + s.commune.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^A-Za-z0-9]+/g, '_');
+const cel = v => v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : '"' + String(v).replace(/"/g, '""') + '"';
+const versCsv = L => '\ufeff' + L.map(l => l.map(cel).join(';')).join('\r\n');
+function colonnes(s) {
+  const C = []; Object.keys(GAZ).forEach(k => { if (s.series[k]) C.push([k, `${GAZ[k].nom}${GAZ[k].u ? ' ' + GAZ[k].u : ''}, décharge`, s.series[k][0], Math.max(1, GAZ[k].d)], [k + 'r', 'référence', s.series[k][1], Math.max(1, GAZ[k].d)]); });
+  C.push(['f', 'Jours de feu', D.mois.map(m => s.feux.filter(x => x[0].startsWith(m)).length), 0]);
+  if (s.pm) C.push(['a', 'PM2,5 µg/m³', s.pm.PM25, 0], ['b', 'PM10 µg/m³', s.pm.PM10, 0]);
+  if (s.meteo) C.push(['t', 'Température de l\'air °C', s.meteo.T, 1], ['h', 'Humidité %', s.meteo.HR, 0], ['p', 'Pluie mm', s.series.pluie[0], 1]);
+  return C;
+}
+function tableMois(s) {
+  const C = colonnes(s).filter(c => !/^(CO|SO2|HCHO|O3)/.test(c[0]));
+  return `<table><thead><tr><th>Mois</th>${C.map(c => `<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>${D.mois.map((m, i) => `<tr><td>${moisFr(m)}</td>${C.map(c => `<td>${nf(c[2][i], c[3])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function csvMois(s) {
+  const C = colonnes(s); let g = '';
+  telecharger(nomFic(s) + '_mensuel.csv', versCsv([['Mois', ...C.map(c => { if (GAZ[c[0]]) g = GAZ[c[0]].nom; return c[1] === 'référence' ? g + ', référence' : c[1]; })], ...D.mois.map((m, i) => [m, ...C.map(c => c[2][i])])]), 'text/csv');
+}
+function csvFeux(s) { telecharger(nomFic(s) + '_feux.csv', versCsv([['Date', 'Puissance maximale (MW)'], ...s.feux]), 'text/csv'); }
+function geoSite(s) {
+  const anneau = r => { const t = r.map(p => [p[1], p[0]]); t.push(t[0]); return [t]; };
+  telecharger(nomFic(s) + '.geojson', JSON.stringify({type: 'FeatureCollection', features: [{type: 'Feature', properties: {type: 'limite', ...plat(s)}, geometry: {type: 'Polygon', coordinates: anneau(s.limite)}}, ...(pixels || []).map(p => ({type: 'Feature', properties: {type: 'pixel', temperature_sol: p[0]}, geometry: {type: 'Polygon', coordinates: anneau(p.slice(1))}}))]}), 'application/geo+json');
+}
+function imprimer() { document.body.classList.add('imprime'); addEventListener('afterprint', () => document.body.classList.remove('imprime'), {once: true}); $('#fiche').scrollTop = 0; print(); }
 function telecharger(nom, texte, type) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texte], {type})); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
@@ -137,8 +202,7 @@ function plat(s) {
 }
 function csv() {
   const L = filtres().map(plat); if (!L.length) return; const K = Object.keys(L[0]);
-  const c = v => v == null ? '' : typeof v === 'number' ? String(v).replace('.', ',') : '"' + String(v).replace(/"/g, '""') + '"';
-  telecharger('decharges_senegal.csv', '\ufeff' + [K.join(';'), ...L.map(o => K.map(k => c(o[k])).join(';'))].join('\r\n'), 'text/csv');
+  telecharger('decharges_senegal.csv', versCsv([K, ...L.map(o => K.map(k => o[k]))]), 'text/csv');
 }
 function geojson() {
   telecharger('decharges_senegal.geojson', JSON.stringify({type: 'FeatureCollection', features: filtres().map(s => { const r = s.limite.map(p => [p[1], p[0]]); r.push(r[0]); return {type: 'Feature', properties: plat(s), geometry: {type: 'Polygon', coordinates: [r]}}; })}), 'application/geo+json');
@@ -151,16 +215,16 @@ async function demarrer() {
   $('#indic').innerHTML = Object.entries(INDIC).map(([k, i]) => `<option value="${k}">${esc(i.nom)}</option>`).join('');
   $('#region').innerHTML = '<option value="">Toutes</option>' + [...new Set(D.sites.map(s => s.region))].sort((a, b) => a.localeCompare(b, 'fr')).map(r => `<option>${esc(r)}</option>`).join('');
   carte = window.L.map('carte', {zoomControl: false, maxZoom: 19}); window.L.control.zoom({position: 'topright', zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer'}).addTo(carte);
-  const sat = window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom: 19, attribution: 'Imagerie © Esri, Maxar, Earthstar Geographics'}).addTo(carte);
+  const fond = sat().addTo(carte);
   const plan = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'});
-  window.L.control.layers({Satellite: sat, Plan: plan}, null, {position: 'topright'}).addTo(carte); window.L.control.scale({imperial: false, position: 'bottomright'}).addTo(carte);
-  carte.createPane('pixels').style.cssText += ';z-index:390;opacity:.85';
-  points = window.L.layerGroup().addTo(carte); couche = window.L.featureGroup().addTo(carte);
+  window.L.control.layers({Satellite: fond, Plan: plan}, null, {position: 'topright'}).addTo(carte); window.L.control.scale({imperial: false, position: 'bottomright'}).addTo(carte);
+  points = window.L.layerGroup().addTo(carte);
   vue(); majListe();
   ['indic', 'region'].forEach(i => $('#' + i).onchange = majListe); $('#cherche').oninput = majListe;
   $('#sites').onclick = e => { const b = e.target.closest('button'); if (b) ouvrir(+b.dataset.id); };
-  $('#b-csv').onclick = csv; $('#b-geo').onclick = geojson; $('#b-meth').onclick = () => $('#methode').showModal();
-  addEventListener('keydown', e => { if (e.key === 'Escape' && courant && !$('#methode').open) fermer(); });
+  $('#b-csv').onclick = csv; $('#b-geo').onclick = geojson;
+  $('#fiche').addEventListener('close', apresFermeture);
+  $('#fiche').addEventListener('click', e => { if (e.target === $('#fiche')) fermer(); });
   const h = +location.hash.slice(1); if (h) ouvrir(h);
 }
 demarrer();

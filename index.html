@@ -7,17 +7,17 @@
 <meta name="description" content="Feux, température du sol et gaz mesurés par satellite sur 73 décharges du Sénégal.">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header>
-  <img src="icon.svg" alt="" width="34" height="34">
+  <img class="drapeau" src="img/drapeau-senegal.svg" alt="Drapeau du Sénégal" width="48" height="32">
   <div><h1>Décharges du Sénégal</h1><p id="periode"></p></div>
   <nav>
     <button id="b-csv" type="button">Télécharger CSV</button>
-    <button id="b-geo" type="button">GeoJSON</button>
-    <button id="b-meth" type="button">Méthode</button>
+    <button id="b-geo" type="button">Télécharger GeoJSON</button>
   </nav>
+  <img class="logo" src="img/logo-sonaged.png" alt="SONAGED" width="52" height="58">
 </header>
 <main>
   <aside id="liste" aria-label="Liste des décharges">
@@ -30,22 +30,11 @@
     <ol id="sites"></ol>
   </aside>
   <section id="carte-zone"><div id="carte"></div><div id="legende"></div></section>
-  <aside id="fiche" hidden aria-label="Fiche de la décharge"></aside>
 </main>
-<dialog id="methode">
-  <h2>Méthode et limites</h2>
-  <dl>
-    <dt>Feux</dt><dd>Jours où les satellites VIIRS (Suomi-NPP et NOAA-20, 375 m) ont détecté un feu actif sur la décharge ou à moins de 375 m.</dd>
-    <dt>Température du sol</dt><dd>Moyenne Landsat 8/9 (30 m) par ciel clair, vers 11 h. Les pixels sont découpés sur la limite de la décharge. L'écart compare le site à ses abords (500 m à 2 km).</dd>
-    <dt>Gaz et aérosols</dt><dd>Sentinel-5P, moyennes mensuelles des pixels qui recouvrent la décharge, comparées à une référence régionale prise entre 15 et 30 km. Un pixel mesure environ 5,5 km : la valeur inclut aussi le voisinage. Un écart ne désigne pas sa cause.</dd>
-    <dt>« Net »</dt><dd>Écart différent de zéro sur les mois disponibles (test t, correction de Benjamini-Hochberg, seuil 5 %).</dd>
-    <dt>Particules et météo</dt><dd>Modèles CAMS (environ 44 km) et ERA5-Land (environ 11 km) : ils décrivent la région, pas la décharge.</dd>
-    <dt>Limites des décharges</dt><dd>Bakhya et Mbeubeuss sont tracées sur image haute résolution. Les autres sites sont des points GPS représentés par un disque de 150 m, à remplacer par leur contour réel.</dd>
-  </dl>
-  <form method="dialog"><button>Fermer</button></form>
-</dialog>
+<dialog id="fiche" aria-labelledby="titre"></dialog>
+<div id="bulle" role="status" hidden></div>
 <noscript>Cette application a besoin de JavaScript.</noscript>
 <script src="vendor/leaflet.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

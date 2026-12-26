@@ -203,11 +203,20 @@ function blocPanaches(P) {
    <p class="note">Cliquez sur une date pour voir son panache. Heures en temps universel (heure du Sénégal). Plusieurs lignes à la même heure sont des panaches distincts ou des tracés différents d'un même passage. Un panache suit le vent : il peut s'étendre bien au-delà de la décharge. ${srcP()} Données et images réutilisables à titre non commercial, avec mention de la source ; couleurs adaptées pour cette application.</p>`;
 }
 const uni = g => g.u ? ' ' + g.u : '';
+/* Deux fichiers voisins peuvent contenir le même passage : on n'en garde qu'un par tranche de 30 min, de préférence avec une mesure */
+function passages(s) {
+  const R = [];
+  (serie !== 'CH4' && S5?.gaz[serie] || []).filter(x => String(s.id) in x[1]).forEach(([q, v]) => {
+    const p = {q, y: v[s.id]}, d = R.at(-1);
+    if (d && Date.parse(d.q + 'Z') - Date.parse(q + 'Z') < 18e5) { if (d.y == null && p.y != null) R[R.length - 1] = p; } else R.push(p);
+  });
+  return R;
+}
 /* Passages récents (Planetary Computer) si disponibles, sinon mesures mensuelles. Du plus récent au plus ancien. */
 function mesures(s) {
-  const g = GAZ[serie], d = Math.max(1, g.d), P = (serie !== 'CH4' && S5?.gaz[serie] || []).filter(x => String(s.id) in x[1]);
-  const jour = P.some(x => x[1][s.id] != null);
-  const L = jour ? P.map(([q, v]) => ({t: `${dateFr(q.slice(0, 10))}, ${q.slice(11).replace(':', ' h ')}`, y: v[s.id]})) : D.mois.map((m, k) => ({t: moisFr(m), y: s.series[serie][0][k]})).reverse();
+  const g = GAZ[serie], d = Math.max(1, g.d), P = passages(s);
+  const jour = P.some(x => x.y != null);
+  const L = jour ? P.map(({q, y}) => ({t: `${dateFr(q.slice(0, 10))}, ${q.slice(11).replace(':', ' h ')}`, y})) : D.mois.map((m, k) => ({t: moisFr(m), y: s.series[serie][0][k]})).reverse();
   const v = L.map(x => x.y).filter(y => y != null), a = Math.min(...v), b = Math.max(...v);
   return {g, d, L, v, a, b, jour, moyenne: jour ? moy(v) : s.gaz[serie].s, pos: y => b > a ? (y - a) / (b - a) : .5};
 }
@@ -217,7 +226,7 @@ function blocMois(s) {
    <div class="pan-cles"><div><b>${nf(moyenne, d)}${uni(g)}</b><span>moyenne sur la décharge</span></div><div><b>${nf(b, d)}${uni(g)}</b><span>${mot} le plus fort, ${L.find(x => x.y === b).t}</span></div><div><b>${v.length} ${mot}${jour && v.length > 1 ? 's' : ''} sur ${L.length}</b><span>avec une mesure${jour ? ' valable (sans nuages, bonne qualité)' : ''}</span></div></div>
    <div class="pan"><div class="pan-c"><div id="carte-pan"></div><div id="pan-leg"></div></div>
    <div class="pan-l"><table><thead><tr><th>${jour ? 'Passage' : 'Mois'}</th><th>Couleur</th><th>Valeur</th></tr></thead><tbody>${L.map((x, k) => `<tr><td>${x.y == null ? x.t : `<button type="button" data-p="${k}">${x.t}</button>`}</td><td>${x.y == null ? '' : `<i class="teinte" style="background:${couleur(PAL_GAZ[serie], pos(x.y))}"></i>`}</td><td>${x.y == null ? (jour ? 'non exploitable' : 'pas de mesure') : nf(x.y, d) + uni(g)}</td></tr>`).join('')}</tbody></table></div></div>
-   <p class="note">${jour ? `Cliquez sur un passage pour colorer la décharge selon sa mesure. Heures en temps universel (heure du Sénégal). Source : Copernicus Sentinel-5P, via Microsoft Planetary Computer, mis à jour le ${dateFr(S5.maj.slice(0, 10))}. Valeur du pixel satellite qui contient la décharge (environ 5,5 km) : il inclut son voisinage. Une mesure isolée est moins sûre qu'une moyenne mensuelle.` : 'Cliquez sur un mois pour colorer la décharge selon sa mesure. Source : Sentinel-5P (TROPOMI), une seule valeur par mois, car le pixel de gaz (5,5 km) est plus grand que la décharge et inclut son voisinage.'}${serie === 'CH4' ? '' : ' Carbon Mapper ne publie pas de panaches pour ce polluant.'}</p>`;
+   <p class="note">${jour ? `Cliquez sur un passage pour colorer la décharge selon sa mesure. Heures en temps universel (heure du Sénégal). Source : Copernicus Sentinel-5P, via Microsoft Planetary Computer, mis à jour le ${dateFr(S5.maj.slice(0, 10))}. Valeur du pixel satellite qui contient la décharge (environ 5,5 km) : il inclut son voisinage. Une mesure isolée est moins sûre qu'une moyenne mensuelle.${v.some(y => y < 0) && serie !== 'AER' ? ' Une valeur négative veut dire que le gaz est trop faible pour être distingué du bruit de mesure.' : ''}` : 'Cliquez sur un mois pour colorer la décharge selon sa mesure. Source : Sentinel-5P (TROPOMI), une seule valeur par mois, car le pixel de gaz (5,5 km) est plus grand que la décharge et inclut son voisinage.'}${serie === 'CH4' ? '' : ' Carbon Mapper ne publie pas de panaches pour ce polluant.'}</p>`;
 }
 function fondP(s) {
   carteP = window.L.map('carte-pan', {maxZoom: 18, zoomSnap: .25, scrollWheelZoom: false}); sat().addTo(carteP); window.L.control.scale({imperial: false}).addTo(carteP);

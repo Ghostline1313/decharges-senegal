@@ -82,11 +82,11 @@ function ouvrir(id) {
   f.innerHTML = `<div class="tete"><img class="logo" src="img/logo-sonaged.png" alt="SONAGED" width="46" height="54"><div><h2 id="titre">${esc(s.commune)} · ${esc(s.nom)}</h2><p>${esc(s.dept)}, région de ${esc(s.region)} · ${s.lat.toFixed(5)}, ${s.lon.toFixed(5)} · ${moisFr(D.mois[0])} à ${moisFr(D.mois.at(-1))}</p></div>
    <div class="actions"><span>Exporter</span><button type="button" data-x="mois">Séries mensuelles CSV</button><button type="button" data-x="feux">Feux CSV</button><button type="button" data-x="geo">GeoJSON</button><button type="button" data-x="pdf">PDF</button><button type="button" class="fort" data-x="fermer">Fermer</button></div></div>
   <div class="grille">
-   <div class="cles">${cle(s.feux.length, 'jours de feu' + (s.feux.length ? `, ${rang}${rang === 1 ? 'er' : 'e'} rang sur ${D.sites.length}` : ''))}${cle(sg(s.lst.ecart, 1) + ' °C', 'sol, par rapport aux abords')}${cle(g('NO2') ? sg(g('NO2').e, 1) : 'n.d.', 'écart de NO₂ (µmol/m²)')}${cle(g('CH4') ? sg(g('CH4').e, 1) : 'n.d.', 'écart de CH₄ (ppb)')}${cle(nf(moy(s.pm?.PM10), 0), 'PM10 (µg/m³), modèle régional')}${cle(s.surface ? nf(s.surface, 1) + ' ha' : 'n.d.', s.surface ? 'surface du contour' : 'surface, contour à tracer')}</div>
+   <div class="cles">${cle(s.feux.length, 'jours de feu' + (s.feux.length ? `, ${rang}${rang === 1 ? 'er' : 'e'} rang sur ${D.sites.length}` : ''))}${cle(sg(s.lst.ecart, 1) + ' °C', 'sol, par rapport aux abords')}${cle(g('NO2') ? nf(g('NO2').s, 1) : 'n.d.', 'NO₂ moyen (µmol/m²)')}${cle(g('CH4') ? nf(g('CH4').s, 1) : 'n.d.', 'CH₄ moyen (ppb)')}${cle(nf(moy(s.pm?.PM10), 0), 'PM10 (µg/m³), modèle régional')}${cle(s.surface ? nf(s.surface, 1) + ' ha' : 'n.d.', s.surface ? 'surface du contour' : 'surface, contour à tracer')}</div>
    <section class="bloc l5 b-carte"><div class="titre-g"><h3 id="mini-titre" aria-live="polite"></h3><button type="button" id="b-lst" hidden>Température du sol</button></div><div id="mini"></div><div id="mini-leg"></div></section>
    <section class="bloc l7"><div class="titre-g"><h3>Évolution mensuelle</h3><select id="serie" aria-label="Gaz affiché">${Object.keys(GAZ).filter(k => s.gaz[k]).map(k => `<option value="${k}">${esc(GAZ[k].nom)}</option>`).join('')}</select></div><div id="g-gaz"></div>
     <table style="margin-top:10px"><tbody>${Object.keys(GAZ).filter(k => s.gaz[k]).map(k => `<tr><td><button type="button" data-g="${k}">${esc(GAZ[k].nom)}</button></td></tr>`).join('')}</tbody></table>
-    <p class="note">Cliquez sur un paramètre pour voir sa courbe et sa carte. Référence : moyenne entre 15 et 30 km. Un pixel de gaz (5,5 km) inclut le voisinage de la décharge.</p></section>
+    <p class="note">Cliquez sur un paramètre pour voir sa courbe et sa carte. Un pixel de gaz (5,5 km) inclut le voisinage de la décharge.</p></section>
    <section class="bloc l6"><h3>Jours de feu par mois</h3><div id="g-feux"></div><p class="note">${s.feux.length ? 'Derniers feux : ' + s.feux.slice(-5).reverse().map(x => dateFr(x[0])).join(', ') : 'Aucun feu détecté sur la période.'}</p></section>
    <section class="bloc l6"><h3>Répartition des températures du sol</h3><div id="g-hist"><p class="note">Chargement des pixels…</p></div></section>
    <section class="bloc l4"><h3>Particules (modèle régional)</h3><div id="g-pm"></div></section>
@@ -107,8 +107,7 @@ function ouvrir(id) {
 }
 function choisir(s, k) {
   serie = k; $('#serie').value = k; $('#fiche').querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === k));
-  const [a, b] = s.series[k];
-  courbes('#g-gaz', [{nom: 'Décharge', c: ROUGE, v: a}, {nom: 'Référence', c: BLEU, v: b}], {u: GAZ[k].u, d: Math.max(1, GAZ[k].d), w: 720, h: 230});
+    courbes('#g-gaz', [{nom: 'Décharge', c: ROUGE, v: s.series[k][0]}], {u: GAZ[k].u, d: Math.max(1, GAZ[k].d), w: 720, h: 230});
 }
 async function miniCarte(s, n) {
   mini = window.L.map('mini', {maxZoom: 19, zoomSnap: .25, scrollWheelZoom: false}); sat().addTo(mini); window.L.control.scale({imperial: false}).addTo(mini);
@@ -197,7 +196,8 @@ function colonnes(s) {
   return C;
 }
 function tableMois(s) {
-  const C = colonnes(s).filter(c => !/^(CO|SO2|HCHO|O3)/.test(c[0]));
+  let C = colonnes(s).filter(c => !/^(CO|SO2|HCHO|O3)/.test(c[0]));
+  C = C.filter(c => c[1] !== 'référence').map(c => [c[0], c[1].replace(/, décharge$/, ''), c[2], c[3]]);
   return `<table><thead><tr><th>Mois</th>${C.map(c => `<th>${esc(c[1])}</th>`).join('')}</tr></thead><tbody>${D.mois.map((m, i) => `<tr><td>${moisFr(m)}</td>${C.map(c => `<td>${nf(c[2][i], c[3])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 function csvMois(s) {

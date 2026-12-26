@@ -13,6 +13,16 @@ const GAZ = {
   HCHO: {nom: 'Formaldéhyde (HCHO)', u: 'µmol/m²', d: 0},
   O3:   {nom: 'Ozone (O₃)', u: 'mmol/m²', d: 1}
 };
+/* Une palette par polluant, de la plus faible à la plus forte valeur */
+const PAL_GAZ = {
+  NO2: ['#313695', '#4575b4', '#abd9e9', '#fee090', '#f46d43', '#a50026'],
+  CH4: ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'],
+  AER: ['#e0f2fe', '#f1f5f9', '#fde68a', '#d97706', '#451a03'],
+  CO: ['#000004', '#57106e', '#bb3754', '#f98e09', '#fcffa4'],
+  SO2: ['#f8fafc', '#94a3b8', '#facc15', '#f97316', '#be123c'],
+  HCHO: ['#eff6ff', '#9a99f1', '#c026d3'],
+  O3: ['#064e3b', '#809455', '#ea580c']
+};
 const PAL_FEU = ['#fff3c4', '#fdbb63', '#f0702f', '#b3200f'];
 const PAL_DIV = ['#2166ac', '#92c5de', '#f7f7f7', '#f4a582', '#b2182b'];
 const PAL_T = ['#313695', '#74add1', '#fee090', '#f46d43', '#a50026'];
@@ -28,9 +38,11 @@ function couleur(pal, t) {
   const h = c => [1, 3, 5].map(j => parseInt(c.substr(j, 2), 16)), a = h(pal[i]), b = h(pal[i + 1]);
   return 'rgb(' + a.map((x, j) => Math.round(x + (b[j] - x) * k)).join(',') + ')';
 }
+const sombre = c => { const m = c.match(/\d+/g); return c.startsWith('rgb') && .299 * m[0] + .587 * m[1] + .114 * m[2] < 70; };
 function bornes(ind) {
   const v = D.sites.map(ind.v).filter(x => x != null);
   if (ind.seq) return [0, Math.max(1, ...v)];
+  if (ind.gaz) { v.sort((a, b) => a - b); const q = p => v[Math.round((v.length - 1) * p)]; return [q(.02), q(.98)]; }
   const m = Math.max(...v.map(Math.abs)) || 1; return [-m, m];
 }
 function position(ind, v, [a, b]) { const t = (v - a) / (b - a); return ind.seq ? Math.sqrt(t) : t; }
@@ -49,10 +61,10 @@ function majListe() {
     const v = ind.v(s);
     L_point(s, v == null ? '#999' : couleur(ind.pal, position(ind, v, b)), v == null ? 'n.d.' : ind.f(v));
   });
-  legende(ind.nom, ind.pal, b.map(ind.f), ind.seq ? 'Échelle resserrée vers les fortes valeurs' : 'Écart par rapport au voisinage');
+  legende(ind.nom, ind.pal, ind.gaz ? ['≤ ' + ind.f(b[0]), '≥ ' + ind.f(b[1])] : b.map(ind.f), ind.seq ? 'Échelle resserrée vers les fortes valeurs' : 'Écart par rapport au voisinage');
 }
 function L_point(s, c, txt) {
-  window.L.circleMarker([s.lat, s.lon], {radius: 9, color: '#1b241c', weight: 1.5, fillColor: c, fillOpacity: .95})
+  window.L.circleMarker([s.lat, s.lon], {radius: 9, color: sombre(c) ? '#fff' : '#1b241c', weight: 1.5, fillColor: c, fillOpacity: .95})
     .bindTooltip(`<b>${esc(s.commune)}</b> · ${esc(s.nom)}<br>${txt}`).on('click', () => ouvrir(s.id)).addTo(points);
 }
 function echelle(t, pal, b, note, rep) {
@@ -129,9 +141,9 @@ function peindre(s) {
   if (gaz) {
     const g = GAZ[couche], x = s.gaz[couche].s, d = Math.max(1, g.d), v = s.series[couche][0].filter(y => y != null), a = Math.min(...v), b = Math.max(...v), t = b > a ? (x - a) / (b - a) : .5;
     const quand = y => moisFr(D.mois[s.series[couche][0].indexOf(y)]);
-    window.L.polygon(s.limite, {pane: 'pixels', weight: 0, fillColor: couleur(PAL_FEU, t), fillOpacity: .75, interactive: false}).addTo(calque)
+    window.L.polygon(s.limite, {pane: 'pixels', weight: 0, fillColor: couleur(PAL_GAZ[couche], t), fillOpacity: 1, interactive: false}).addTo(calque)
       .bindTooltip(`<b>${nf(x, d)} ${g.u}</b><br>moyenne`, {permanent: true, direction: 'center', className: 'valeur'}).openTooltip();
-    leg.innerHTML = echelle(g.nom + (g.u ? ' en ' + g.u : ''), PAL_FEU, [`${nf(a, d)} (${quand(a)})`, `${nf(b, d)} (${quand(b)})`], 'Mesures de cette décharge : du mois le plus faible au mois le plus fort, le repère marque sa moyenne. Une seule valeur par mois : le pixel de gaz (5,5 km) est plus grand que la décharge.', t);
+    leg.innerHTML = echelle(g.nom + (g.u ? ' en ' + g.u : ''), PAL_GAZ[couche], [`${nf(a, d)} (${quand(a)})`, `${nf(b, d)} (${quand(b)})`], 'Mesures de cette décharge : du mois le plus faible au mois le plus fort, le repère marque sa moyenne. Une seule valeur par mois : le pixel de gaz (5,5 km) est plus grand que la décharge.', t);
     return;
   }
   if (!pixels) { leg.textContent = 'Chargement des pixels…'; return; }
@@ -228,7 +240,7 @@ function geojson() {
 async function demarrer() {
   try { const r = await fetch('data/decharges.json'); if (!r.ok) throw new Error(r.status); D = await r.json(); }
   catch (e) { $('main').innerHTML = '<p class="erreur">Les données n\'ont pas pu être chargées. Rechargez la page.</p>'; return; }
-  Object.keys(GAZ).forEach(g => { if (D.sites.some(s => s.gaz[g])) INDIC[g] = {nom: 'Écart de ' + GAZ[g].nom + (GAZ[g].u ? ' en ' + GAZ[g].u : ''), v: s => s.gaz[g]?.e ?? null, f: v => sg(v, Math.max(1, GAZ[g].d)), pal: PAL_DIV}; });
+  Object.keys(GAZ).forEach(g => { if (D.sites.some(s => s.gaz[g])) INDIC[g] = {nom: 'Écart de ' + GAZ[g].nom + (GAZ[g].u ? ' en ' + GAZ[g].u : ''), v: s => s.gaz[g]?.e ?? null, f: v => sg(v, Math.max(1, GAZ[g].d)), pal: PAL_GAZ[g], gaz: true}; });
   $('#periode').textContent = D.sites.length + ' sites suivis par satellite';
   $('#indic').innerHTML = Object.entries(INDIC).map(([k, i]) => `<option value="${k}">${esc(i.nom)}</option>`).join('');
   $('#region').innerHTML = '<option value="">Toutes</option>' + [...new Set(D.sites.map(s => s.region))].sort((a, b) => a.localeCompare(b, 'fr')).map(r => `<option>${esc(r)}</option>`).join('');

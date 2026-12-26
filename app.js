@@ -211,7 +211,7 @@ async function demarrer() {
   try { const r = await fetch('data/decharges.json'); if (!r.ok) throw new Error(r.status); D = await r.json(); }
   catch (e) { $('main').innerHTML = '<p class="erreur">Les données n\'ont pas pu être chargées. Rechargez la page.</p>'; return; }
   Object.keys(GAZ).forEach(g => { if (D.sites.some(s => s.gaz[g])) INDIC[g] = {nom: 'Écart de ' + GAZ[g].nom + (GAZ[g].u ? ' en ' + GAZ[g].u : ''), v: s => s.gaz[g]?.e ?? null, f: v => sg(v, Math.max(1, GAZ[g].d)), pal: PAL_DIV}; });
-  $('#periode').textContent = D.sites.length + ' sites suivis par satellite, ' + moisFr(D.mois[0]) + ' à ' + moisFr(D.mois.at(-1));
+  $('#periode').textContent = D.sites.length + ' sites suivis par satellite';
   $('#indic').innerHTML = Object.entries(INDIC).map(([k, i]) => `<option value="${k}">${esc(i.nom)}</option>`).join('');
   $('#region').innerHTML = '<option value="">Toutes</option>' + [...new Set(D.sites.map(s => s.region))].sort((a, b) => a.localeCompare(b, 'fr')).map(r => `<option>${esc(r)}</option>`).join('');
   carte = window.L.map('carte', {zoomControl: false, maxZoom: 19}); window.L.control.zoom({position: 'topright', zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer'}).addTo(carte);

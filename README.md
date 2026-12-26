@@ -34,11 +34,13 @@ Essai en local : `python -m http.server`, puis http://localhost:8000.
 
 ## Limites
 
-- Six sites ont un contour réel : Bakhya et Mbeubeuss (numérisés sur image haute résolution), Sindia (tracée sur Sentinel-2, 10 m), Thiès Ouest, Dahra et Gamadji Saré (OpenStreetMap, contrôlés sur Sentinel-2). Les 66 autres sont des points GPS représentés par un disque de 150 m.
+- Neuf sites ont un contour réel : Bakhya, Mbeubeuss, Thioffack, Kédougou et Netteboulou (numérisés sur image haute résolution), Sindia (tracée sur Sentinel-2, 10 m), Thiès Ouest, Dahra et Gamadji Saré (OpenStreetMap, contrôlés sur Sentinel-2). Les 63 autres sont des points GPS représentés par un disque de 150 m.
 - Un pixel Sentinel-5P mesure environ 5,5 km : les valeurs de gaz incluent le voisinage de la décharge et ne prouvent pas l'origine d'un écart.
 - PM2,5, PM10 et météo viennent de modèles régionaux.
 - Les deux points de Sindia (n° 2 et 3), situés dans la même décharge, sont réunis sous le n° 2. Le n° 3 n'est pas réattribué.
-- Pour Sindia et les trois contours OpenStreetMap, la température et les feux ont été recalculés sur le contour. Les gaz restent ceux du calcul initial, car le pixel de 5,5 km couvre déjà tout le site.
+- Pour Sindia, Thioffack, Kédougou, Netteboulou et les trois contours OpenStreetMap, la température et les feux ont été recalculés sur le contour. Les gaz restent ceux du calcul initial, car le pixel de 5,5 km couvre déjà tout le site.
+- Goudiry garde son disque : les déchets y forment plusieurs petits tas dispersés dans la carrière, sans limite nette.
+- À Thioffack, la décharge borde l'eau : les pixels de rive mêlent eau et déchets, ce qui abaisse la température moyenne.
 
 ## Sources
 

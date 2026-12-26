@@ -30,7 +30,7 @@ const INDIC = {
   feux: {nom: 'Jours de feu détectés', v: s => s.feux.length, f: v => nf(v, 0) + ' j', pal: PAL_FEU, seq: true},
   lst:  {nom: 'Sol plus chaud que ses abords (°C)', v: s => s.lst.ecart, f: v => sg(v, 1) + ' °C', pal: PAL_DIV}
 };
-let D, carte, mini, pixels = null, points, courant = null, serie = 'NO2', couche = 'lst', calque = null, demande = 0, lecture = null;
+let D, carte, mini, pixels = null, points, courant = null, serie = 'NO2', couche = 'lst', calque = null, demande = 0, lecture = null, PAN = null, carteP = null;
 
 function couleur(pal, t) {
   t = Math.max(0, Math.min(1, t)) * (pal.length - 1);
@@ -80,25 +80,26 @@ const sat = o => window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest
 /* ---------- Tableau de bord d'une décharge ---------- */
 function fermer() { if ($('#fiche').open) $('#fiche').close(); }
 function apresFermeture() {
-  courant = null; pixels = null; demande++; arreter(); cacher(); if (mini) { mini.remove(); mini = null; }
+  courant = null; pixels = null; demande++; arreter(); cacher(); if (mini) { mini.remove(); mini = null; } oterP();
   $('#fiche').innerHTML = ''; history.replaceState(null, '', location.pathname); majListe();
 }
 function ouvrir(id) {
   const s = D.sites.find(x => x.id === id); if (!s) return;
-  if (mini) { mini.remove(); mini = null; }
+  if (mini) { mini.remove(); mini = null; } oterP();
   courant = id; pixels = null; const n = ++demande, f = $('#fiche'); history.replaceState(null, '', '#' + id);
   if (!s.gaz[serie]) serie = Object.keys(s.gaz)[0];
   if (couche !== 'lst') couche = serie;
   const rang = D.sites.filter(x => x.feux.length > s.feux.length).length + 1, m = s.meteo;
   const cle = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`, g = k => s.gaz[k];
   f.innerHTML = `<div class="tete"><img class="logo" src="img/logo-sonaged.png" alt="SONAGED" width="46" height="54"><div><h2 id="titre">${esc(s.commune)} · ${esc(s.nom)}</h2><p>${esc(s.dept)}, région de ${esc(s.region)} · ${s.lat.toFixed(5)}, ${s.lon.toFixed(5)} · ${moisFr(D.mois[0])} à ${moisFr(D.mois.at(-1))}</p></div>
-   <div class="actions"><span>Exporter</span><button type="button" data-x="mois">Séries mensuelles CSV</button><button type="button" data-x="feux">Feux CSV</button><button type="button" data-x="geo">GeoJSON</button><button type="button" data-x="pdf">PDF</button><button type="button" class="fort" data-x="fermer">Fermer</button></div></div>
+   <div class="actions"><span>Exporter</span><button type="button" data-x="mois">Séries mensuelles CSV</button><button type="button" data-x="feux">Feux CSV</button>${PAN && PAN.sites[s.id] ? '<button type="button" data-x="pan">Panaches CSV</button>' : ''}<button type="button" data-x="geo">GeoJSON</button><button type="button" data-x="pdf">PDF</button><button type="button" class="fort" data-x="fermer">Fermer</button></div></div>
   <div class="grille">
    <div class="cles">${cle(s.feux.length, 'jours de feu' + (s.feux.length ? `, ${rang}${rang === 1 ? 'er' : 'e'} rang sur ${D.sites.length}` : ''))}${cle(sg(s.lst.ecart, 1) + ' °C', 'sol, par rapport aux abords')}${cle(g('NO2') ? nf(g('NO2').s, 1) : 'n.d.', 'NO₂ moyen (µmol/m²)')}${cle(g('CH4') ? nf(g('CH4').s, 1) : 'n.d.', 'CH₄ moyen (ppb)')}${cle(nf(moy(s.pm?.PM10), 0), 'PM10 (µg/m³), modèle régional')}${cle(s.surface ? nf(s.surface, 1) + ' ha' : 'n.d.', s.surface ? 'surface du contour' : 'surface, contour à tracer')}</div>
    <section class="bloc l5 b-carte"><div class="titre-g"><h3 id="mini-titre" aria-live="polite"></h3><button type="button" id="b-lst" hidden>Température du sol</button></div><div id="mini"></div><div id="mini-leg"></div></section>
    <section class="bloc l7"><div class="titre-g"><h3>Évolution mensuelle</h3><select id="serie" aria-label="Gaz affiché">${Object.keys(GAZ).filter(k => s.gaz[k]).map(k => `<option value="${k}">${esc(GAZ[k].nom)}</option>`).join('')}</select></div><div id="g-gaz"></div>
     <table style="margin-top:10px"><tbody>${Object.keys(GAZ).filter(k => s.gaz[k]).map(k => `<tr><td><button type="button" data-g="${k}">${esc(GAZ[k].nom)}</button></td></tr>`).join('')}</tbody></table>
     <p class="note">Cliquez sur un paramètre pour voir sa courbe et sa carte. Un pixel de gaz (5,5 km) inclut le voisinage de la décharge.</p></section>
+   ${blocPanaches(s)}
    <section class="bloc l6"><h3>Jours de feu par mois</h3><div id="g-feux"></div><p class="note">${s.feux.length ? 'Derniers feux : ' + s.feux.slice(-5).reverse().map(x => dateFr(x[0])).join(', ') : 'Aucun feu détecté sur la période.'}</p></section>
    <section class="bloc l6"><h3>Répartition des températures du sol</h3><div id="g-hist"><p class="note">Chargement des pixels…</p></div></section>
    <section class="bloc l4"><h3>Particules (modèle régional)</h3><div id="g-pm"></div></section>
@@ -110,12 +111,12 @@ function ouvrir(id) {
   f.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { couche = b.dataset.g; choisir(s, couche); peindre(s); });
   $('#serie').onchange = e => { couche = e.target.value; choisir(s, couche); peindre(s); };
   $('#b-lst').onclick = () => { couche = 'lst'; peindre(s); };
-  f.querySelectorAll('[data-x]').forEach(b => b.onclick = () => ({mois: () => csvMois(s), feux: () => csvFeux(s), geo: () => geoSite(s), pdf: imprimer, fermer})[b.dataset.x]());
+  f.querySelectorAll('[data-x]').forEach(b => b.onclick = () => ({mois: () => csvMois(s), feux: () => csvFeux(s), pan: () => csvPanaches(s), geo: () => geoSite(s), pdf: imprimer, fermer})[b.dataset.x]());
   choisir(s, serie);
   barres('#g-feux', D.mois.map(k => s.feux.filter(x => x[0].startsWith(k)).length), {coul: '#c2521b', u: 'jours de feu', d: 0, h: 190, w: 560});
   if (s.pm) courbes('#g-pm', [{nom: 'PM10', c: ROUGE, v: s.pm.PM10}, {nom: 'PM2,5', c: BLEU, v: s.pm.PM25}], {u: 'µg/m³', d: 0, zero: true});
   if (m) { courbes('#g-t', [{nom: 'Température', c: ROUGE, v: m.T}], {u: '°C', d: 1}); barres('#g-p', s.series.pluie[0], {coul: BLEU, u: 'mm', d: 0}); }
-  miniCarte(s, n);
+  miniCarte(s, n); cartePanaches(s);
 }
 function choisir(s, k) {
   serie = k; $('#serie').value = k; $('#fiche').querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === k));
@@ -183,6 +184,36 @@ function histogramme(v) {
   barres('#g-hist', c.map(x => 100 * x / v.length), {coul: '#467049', u: '% de la surface', d: 0, dt: 1, h: 190, w: 560, noms: c.map((_, i) => `${nf((k0 + i) * pas, d)} à ${nf((k0 + i + 1) * pas, d)} °C`), axe: i => i % saut ? '' : nf((k0 + i) * pas, d) + '°'});
 }
 
+/* ---------- Panaches de méthane (Carbon Mapper) ---------- */
+const SAT = {emi: 'EMIT (NASA)', tan: 'Tanager-1 (Planet)'};
+const debitP = p => p.debit == null ? 'pas encore chiffré' : `${nf(p.debit, 0)} ± ${nf(p.pm, 0)} kg/h`;
+function oterP() { if (carteP) { carteP.remove(); carteP = null; } }
+function blocPanaches(s) {
+  if (!PAN) return '';
+  const P = PAN.sites[s.id], src = `Source : <a href="https://data.carbonmapper.org/" target="_blank" rel="noopener">Carbon Mapper</a>, consulté le ${dateFr(PAN.consulte)}.`;
+  if (!P) return `<section class="bloc l12"><h3>Panaches de méthane vus par satellite</h3><p class="vide"><b>Aucun panache publié à ce jour pour cette décharge.</b> Les satellites ne voient que les fortes émissions, au moment de leur passage : cela ne prouve pas l'absence de méthane.</p><p class="note">${src}</p></section>`;
+  return `<section class="bloc l12 b-pan"><h3>Panaches de méthane vus par satellite</h3>
+   <div class="pan-cles"><div><b>${P.panaches.length}</b><span>panaches, de ${moisFr(P.panaches.at(-1).date.slice(0, 7))} à ${moisFr(P.panaches[0].date.slice(0, 7))}</span></div><div><b>${P.jours} jours sur ${P.observes}</b><span>jours observés avec du méthane visible (${nf(100 * P.jours / P.observes, 0)} %)</span></div><div><b>${nf(P.moyen, 0)} ± ${nf(P.pm, 0)} kg/h</b><span>débit moyen estimé de la décharge</span></div></div>
+   <div class="pan"><div class="pan-c"><div id="carte-pan"></div><div id="pan-leg"></div></div>
+   <div class="pan-l"><table><thead><tr><th>Date</th><th>Satellite</th><th>Débit de méthane</th></tr></thead><tbody>${P.panaches.map((p, i) => `<tr><td><button type="button" data-p="${i}">${dateFr(p.date)}, ${p.h.replace(':', ' h ')}</button></td><td>${SAT[p.sat]}</td><td>${debitP(p)}</td></tr>`).join('')}</tbody></table></div></div>
+   <p class="note">Cliquez sur une date pour voir son panache. Heures en temps universel (heure du Sénégal). Plusieurs lignes à la même heure sont des panaches distincts ou des tracés différents d'un même passage. Un panache suit le vent : il peut s'étendre bien au-delà de la décharge. ${src} Données et images réutilisables à titre non commercial, avec mention de la source ; couleurs adaptées pour cette application.</p></section>`;
+}
+function cartePanaches(s) {
+  const P = PAN && PAN.sites[s.id]; if (!P) return;
+  carteP = window.L.map('carte-pan', {maxZoom: 18, zoomSnap: .25, scrollWheelZoom: false}); sat().addTo(carteP); window.L.control.scale({imperial: false}).addTo(carteP);
+  let image = null; carteP.fitBounds(s.limite, {animate: false});
+  window.L.polygon(s.limite, {color: '#e0201b', weight: 3, fill: false, interactive: false}).addTo(carteP);
+  const montrer = i => {
+    const p = P.panaches[i]; if (image) image.remove();
+    image = window.L.imageOverlay(`data/panaches/${p.id}.png`, p.cadre, {opacity: .85, className: 'px-net', alt: 'Panache de méthane du ' + dateFr(p.date)}).addTo(carteP);
+    carteP.invalidateSize({animate: false}); carteP.fitBounds(window.L.latLngBounds(p.cadre).extend(window.L.latLngBounds(s.limite)), {padding: [16, 16], animate: false});
+    $('#pan-leg').innerHTML = echelle(`${dateFr(p.date)} · ${SAT[p.sat]} · ${debitP(p)}`, PAL_GAZ.CH4, ['0', '3 000 et plus'], `Méthane en excès dans l'air, en ppm·m. Vent : ${nf(p.vent, 1)} m/s. Contour rouge : limite de la décharge.`);
+    $('#fiche').querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.p === i));
+  };
+  $('#fiche').querySelectorAll('[data-p]').forEach(b => b.onclick = () => montrer(+b.dataset.p));
+  montrer(0); requestAnimationFrame(() => { if (carteP) montrer(0); });
+}
+
 /* ---------- Graphiques ---------- */
 const ROUGE = '#c62828', BLEU = '#1f5fa8';
 function graduations(mn, mx) {
@@ -239,6 +270,7 @@ function csvMois(s) {
   telecharger(nomFic(s) + '_mensuel.csv', versCsv([['Mois', ...C.map(c => { if (GAZ[c[0]]) g = GAZ[c[0]].nom; return c[1] === 'référence' ? g + ', référence' : c[1]; })], ...D.mois.map((m, i) => [m, ...C.map(c => c[2][i])])]), 'text/csv');
 }
 function csvFeux(s) { telecharger(nomFic(s) + '_feux.csv', versCsv([['Date', 'Puissance maximale (MW)'], ...s.feux]), 'text/csv'); }
+function csvPanaches(s) { telecharger(nomFic(s) + '_panaches.csv', versCsv([['Date', 'Heure (UTC)', 'Satellite', 'Débit (kg/h)', 'Incertitude (kg/h)', 'Vent (m/s)', 'Source'], ...PAN.sites[s.id].panaches.map(p => [p.date, p.h, SAT[p.sat], p.debit, p.pm, p.vent, 'Carbon Mapper'])]), 'text/csv'); }
 function geoSite(s) {
   const anneau = r => { const t = r.map(p => [p[1], p[0]]); t.push(t[0]); return [t]; };
   telecharger(nomFic(s) + '.geojson', JSON.stringify({type: 'FeatureCollection', features: [{type: 'Feature', properties: {type: 'limite', ...plat(s)}, geometry: {type: 'Polygon', coordinates: anneau(s.limite)}}, ...(pixels || []).map(p => ({type: 'Feature', properties: {type: 'pixel', temperature_sol: p[0]}, geometry: {type: 'Polygon', coordinates: anneau(p.slice(1))}}))]}), 'application/geo+json');
@@ -262,6 +294,7 @@ function geojson() {
 async function demarrer() {
   try { const r = await fetch('data/decharges.json'); if (!r.ok) throw new Error(r.status); D = await r.json(); }
   catch (e) { $('main').innerHTML = '<p class="erreur">Les données n\'ont pas pu être chargées. Rechargez la page.</p>'; return; }
+  try { const r = await fetch('data/panaches.json'); if (r.ok) PAN = await r.json(); } catch (e) { /* bloc masqué */ }
   Object.keys(GAZ).forEach(g => { if (D.sites.some(s => s.gaz[g])) INDIC[g] = {nom: 'Écart de ' + GAZ[g].nom + (GAZ[g].u ? ' en ' + GAZ[g].u : ''), v: s => s.gaz[g]?.e ?? null, f: v => sg(v, Math.max(1, GAZ[g].d)), pal: PAL_GAZ[g], gaz: true}; });
   $('#periode').textContent = D.sites.length + ' sites suivis par satellite';
   $('#indic').innerHTML = Object.entries(INDIC).map(([k, i]) => `<option value="${k}">${esc(i.nom)}</option>`).join('');

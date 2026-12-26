@@ -112,3 +112,17 @@ details{margin-top:0}summary{cursor:pointer;font-weight:600}
 #mini-leg .mois-b button:disabled{background:repeating-linear-gradient(45deg,#fff 0 3px,#d5dbd0 3px 6px);cursor:default}
 #mini-leg .mois-b button[aria-pressed=true]{outline:3px solid #1b241c;outline-offset:1px}
 @media print{.mois-t button{display:none}}
+
+/* Panaches de méthane */
+.pan-cles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:4px 0 12px}
+.pan-cles b{display:block;font-size:20px;line-height:1.3}.pan-cles span{font-size:13px;color:var(--gris)}
+.pan{display:grid;grid-template-columns:7fr 5fr;gap:16px}
+.pan>div{min-width:0}
+#carte-pan{height:440px;border-radius:8px;background:#dfe5d8}
+#pan-leg{font-size:13px;margin-top:8px}
+.pan-l{max-height:520px;overflow:auto}
+.pan-l th{position:sticky;top:0;background:#fff}
+.px-net{image-rendering:pixelated}
+.vide{margin:4px 0 0}
+@media screen and (max-width:900px){.pan,.pan-cles{grid-template-columns:1fr}#carte-pan{height:340px}.pan-l{max-height:360px}.pan-l td{white-space:normal}}
+@media print{.pan-l{max-height:none}}

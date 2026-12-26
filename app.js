@@ -30,7 +30,7 @@ const INDIC = {
   feux: {nom: 'Jours de feu détectés', v: s => s.feux.length, f: v => nf(v, 0) + ' j', pal: PAL_FEU, seq: true},
   lst:  {nom: 'Sol plus chaud que ses abords (°C)', v: s => s.lst.ecart, f: v => sg(v, 1) + ' °C', pal: PAL_DIV}
 };
-let D, carte, mini, pixels = null, points, courant = null, serie = 'NO2', couche = 'lst', calque = null, demande = 0;
+let D, carte, mini, pixels = null, points, courant = null, serie = 'NO2', couche = 'lst', calque = null, demande = 0, lecture = null;
 
 function couleur(pal, t) {
   t = Math.max(0, Math.min(1, t)) * (pal.length - 1);
@@ -80,7 +80,7 @@ const sat = o => window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest
 /* ---------- Tableau de bord d'une décharge ---------- */
 function fermer() { if ($('#fiche').open) $('#fiche').close(); }
 function apresFermeture() {
-  courant = null; pixels = null; demande++; cacher(); if (mini) { mini.remove(); mini = null; }
+  courant = null; pixels = null; demande++; arreter(); cacher(); if (mini) { mini.remove(); mini = null; }
   $('#fiche').innerHTML = ''; history.replaceState(null, '', location.pathname); majListe();
 }
 function ouvrir(id) {
@@ -134,16 +134,37 @@ async function miniCarte(s, n) {
   } catch (e) { if (n === demande) { pixels = []; peindre(s); $('#g-hist').innerHTML = '<p class="note">Pixels indisponibles.</p>'; } }
 }
 /* Carte de la décharge : pixels de température, ou valeur unique du gaz choisi */
+function recadrer(s) { mini.invalidateSize({animate: false}); mini.fitBounds(s.limite, {padding: [14, 14], maxZoom: 18, animate: false}); }
+function arreter() { clearInterval(lecture); lecture = null; const b = $('#b-lire'); if (b) b.textContent = '▶ Voir mois par mois'; }
 function peindre(s) {
+  arreter();
   if (!mini || !calque) return;
   calque.clearLayers(); const gaz = couche !== 'lst', leg = $('#mini-leg');
   $('#mini-titre').textContent = (gaz ? GAZ[couche].nom : 'Température du sol') + ' sur la décharge'; $('#b-lst').hidden = !gaz;
   if (gaz) {
     const g = GAZ[couche], x = s.gaz[couche].s, d = Math.max(1, g.d), v = s.series[couche][0].filter(y => y != null), a = Math.min(...v), b = Math.max(...v), t = b > a ? (x - a) / (b - a) : .5;
-    const quand = y => moisFr(D.mois[s.series[couche][0].indexOf(y)]);
-    window.L.polygon(s.limite, {pane: 'pixels', weight: 0, fillColor: couleur(PAL_GAZ[couche], t), fillOpacity: 1, interactive: false}).addTo(calque)
-      .bindTooltip(`<b>${nf(x, d)} ${g.u}</b><br>moyenne`, {permanent: true, direction: 'center', className: 'valeur'}).openTooltip();
-    leg.innerHTML = echelle(g.nom + (g.u ? ' en ' + g.u : ''), PAL_GAZ[couche], [`${nf(a, d)} (${quand(a)})`, `${nf(b, d)} (${quand(b)})`], 'Mesures de cette décharge : du mois le plus faible au mois le plus fort, le repère marque sa moyenne. Une seule valeur par mois : le pixel de gaz (5,5 km) est plus grand que la décharge.', t);
+    const M = s.series[couche][0], quand = y => moisFr(D.mois[M.indexOf(y)]), pos = y => b > a ? (y - a) / (b - a) : .5, teinte = y => couleur(PAL_GAZ[couche], pos(y));
+    const forme = window.L.polygon(s.limite, {pane: 'pixels', weight: 0, fillColor: teinte(x), fillOpacity: 1, interactive: false}).addTo(calque)
+      .bindTooltip('', {permanent: true, direction: 'center', className: 'valeur'}).openTooltip();
+    leg.innerHTML = echelle(g.nom + (g.u ? ' en ' + g.u : ''), PAL_GAZ[couche], [`${nf(a, d)} (${quand(a)})`, `${nf(b, d)} (${quand(b)})`], '', t) +
+      `<div class="mois-t"><b>Couleur de la décharge chaque mois</b><button type="button" id="b-lire">▶ Voir mois par mois</button><button type="button" id="b-moy">Moyenne</button></div>
+      <div class="mois-b">${M.map((y, k) => `<button type="button" data-m="${k}" ${y == null ? 'disabled' : `style="background:${teinte(y)}"`} title="${moisFr(D.mois[k])} : ${nf(y, d)} ${g.u}" aria-label="${moisFr(D.mois[k])} : ${nf(y, d)} ${g.u}"></button>`).join('')}</div>
+      <div class="bornes"><span>${moisFr(D.mois[0])}</span><span>${moisFr(D.mois.at(-1))}</span></div><span>Le satellite donne une seule valeur par mois pour toute la décharge : le pixel de gaz (5,5 km) est plus grand qu'elle.</span>`;
+    const montrer = k => {
+      const y = k == null ? x : M[k];
+      forme.setStyle({fillColor: teinte(y)}); forme.setTooltipContent(`<b>${nf(y, d)} ${g.u}</b><br>${k == null ? 'moyenne' : moisFr(D.mois[k])}`);
+      leg.querySelector('.barre i').style.left = (100 * Math.max(0, Math.min(1, pos(y)))).toFixed(1) + '%';
+      leg.querySelectorAll('[data-m]').forEach(e => e.setAttribute('aria-pressed', +e.dataset.m === k && k != null));
+      $('#b-moy').setAttribute('aria-pressed', k == null);
+    };
+    leg.querySelectorAll('[data-m]').forEach(e => e.onclick = () => { arreter(); montrer(+e.dataset.m); });
+    $('#b-moy').onclick = () => { arreter(); montrer(null); };
+    $('#b-lire').onclick = () => {
+      if (lecture) { arreter(); return; }
+      const suite = M.map((_, k) => k).filter(k => M[k] != null); let n = 0; montrer(suite[0]); $('#b-lire').textContent = '❚❚ Pause';
+      lecture = setInterval(() => { if (++n < suite.length) montrer(suite[n]); else { arreter(); montrer(null); } }, 900);
+    };
+    montrer(null); recadrer(s);
     return;
   }
   if (!pixels) { leg.textContent = 'Chargement des pixels…'; return; }
@@ -153,6 +174,7 @@ function peindre(s) {
   pixels.forEach(p => { const c = couleur(PAL_T, (p[0] - a) / (b - a));
     window.L.polygon(p.slice(1), {renderer: rendu, weight: 1, color: c, fillColor: c, fillOpacity: 1, opacity: 1, pane: 'pixels'}).bindTooltip(nf(p[0], 1) + ' °C', {sticky: true}).addTo(calque); });
   leg.innerHTML = echelle('Température moyenne (°C)', PAL_T, [nf(a, 1), nf(b, 1)], s.contour ? 'Pixels de 30 m découpés sur la limite réelle' + (/OpenStreetMap/.test(s.source || '') ? ' (contour © contributeurs OpenStreetMap)' : '') : 'Site connu par un point GPS : découpe sur un disque de 150 m, pas sur le contour réel');
+  recadrer(s);
 }
 function histogramme(v) {
   const e = v.at(-1) - v[0], pas = [.1, .2, .5, 1, 2].find(p => e / p <= 14) || 5, k0 = Math.floor(v[0] / pas + 1e-6), nb = Math.floor(v.at(-1) / pas + 1e-6) - k0 + 1;

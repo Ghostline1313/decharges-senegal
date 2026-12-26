@@ -20,7 +20,7 @@ const INDIC = {
   feux: {nom: 'Jours de feu détectés', v: s => s.feux.length, f: v => nf(v, 0) + ' j', pal: PAL_FEU, seq: true},
   lst:  {nom: 'Sol plus chaud que ses abords (°C)', v: s => s.lst.ecart, f: v => sg(v, 1) + ' °C', pal: PAL_DIV}
 };
-let D, carte, mini, pixels = null, points, courant = null, serie = 'NO2', demande = 0;
+let D, carte, mini, pixels = null, points, courant = null, serie = 'NO2', couche = 'lst', calque = null, demande = 0;
 
 function couleur(pal, t) {
   t = Math.max(0, Math.min(1, t)) * (pal.length - 1);
@@ -55,8 +55,8 @@ function L_point(s, c, txt) {
   window.L.circleMarker([s.lat, s.lon], {radius: 9, color: '#1b241c', weight: 1.5, fillColor: c, fillOpacity: .95})
     .bindTooltip(`<b>${esc(s.commune)}</b> · ${esc(s.nom)}<br>${txt}`).on('click', () => ouvrir(s.id)).addTo(points);
 }
-function echelle(t, pal, b, note) {
-  return `<b>${esc(t)}</b><div class="barre" style="background:linear-gradient(90deg,${pal.join(',')})"></div><div class="bornes"><span>${b[0]}</span><span>${b[1]}</span></div><span>${esc(note)}</span>`;
+function echelle(t, pal, b, note, rep) {
+  return `<b>${esc(t)}</b><div class="barre" style="background:linear-gradient(90deg,${pal.join(',')})">${rep == null ? '' : `<i style="left:${(100 * Math.max(0, Math.min(1, rep))).toFixed(1)}%"></i>`}</div><div class="bornes"><span>${b[0]}</span><span>${b[1]}</span></div><span>${esc(note)}</span>`;
 }
 function legende(...x) { $('#legende').innerHTML = echelle(...x); }
 function vue() { carte.fitBounds(D.sites.map(s => [s.lat, s.lon]), {padding: [30, 30], animate: false}); }
@@ -76,13 +76,14 @@ function ouvrir(id) {
   if (mini) { mini.remove(); mini = null; }
   courant = id; pixels = null; const n = ++demande, f = $('#fiche'); history.replaceState(null, '', '#' + id);
   if (!s.gaz[serie]) serie = Object.keys(s.gaz)[0];
+  if (couche !== 'lst') couche = serie;
   const rang = D.sites.filter(x => x.feux.length > s.feux.length).length + 1, m = s.meteo;
   const cle = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`, g = k => s.gaz[k];
   f.innerHTML = `<div class="tete"><img class="logo" src="img/logo-sonaged.png" alt="SONAGED" width="46" height="54"><div><h2 id="titre">${esc(s.commune)} · ${esc(s.nom)}</h2><p>${esc(s.dept)}, région de ${esc(s.region)} · ${s.lat.toFixed(5)}, ${s.lon.toFixed(5)} · ${moisFr(D.mois[0])} à ${moisFr(D.mois.at(-1))}</p></div>
    <div class="actions"><span>Exporter</span><button type="button" data-x="mois">Séries mensuelles CSV</button><button type="button" data-x="feux">Feux CSV</button><button type="button" data-x="geo">GeoJSON</button><button type="button" data-x="pdf">PDF</button><button type="button" class="fort" data-x="fermer">Fermer</button></div></div>
   <div class="grille">
    <div class="cles">${cle(s.feux.length, 'jours de feu' + (s.feux.length ? `, ${rang}${rang === 1 ? 'er' : 'e'} rang sur ${D.sites.length}` : ''))}${cle(sg(s.lst.ecart, 1) + ' °C', 'sol, par rapport aux abords')}${cle(g('NO2') ? sg(g('NO2').e, 1) : 'n.d.', 'écart de NO₂ (µmol/m²)')}${cle(g('CH4') ? sg(g('CH4').e, 1) : 'n.d.', 'écart de CH₄ (ppb)')}${cle(nf(moy(s.pm?.PM10), 0), 'PM10 (µg/m³), modèle régional')}${cle(s.surface ? nf(s.surface, 1) + ' ha' : 'n.d.', s.surface ? 'surface tracée' : 'surface, contour à tracer')}</div>
-   <section class="bloc l5 b-carte"><h3>Température du sol sur la décharge</h3><div id="mini"></div><div id="mini-leg"></div></section>
+   <section class="bloc l5 b-carte"><div class="titre-g"><h3 id="mini-titre" aria-live="polite"></h3><button type="button" id="b-lst" hidden>Température du sol</button></div><div id="mini"></div><div id="mini-leg"></div></section>
    <section class="bloc l7"><div class="titre-g"><h3>Évolution mensuelle</h3><select id="serie" aria-label="Gaz affiché">${Object.keys(GAZ).filter(k => s.gaz[k]).map(k => `<option value="${k}">${esc(GAZ[k].nom)}</option>`).join('')}</select></div><div id="g-gaz"></div>
     <table style="margin-top:10px"><thead><tr><th>Paramètre</th><th>Décharge</th><th>Référence</th><th>Écart</th></tr></thead><tbody>${Object.keys(GAZ).filter(k => s.gaz[k]).map(k => { const x = s.gaz[k], d = GAZ[k].d; return `<tr><td><button type="button" data-g="${k}">${esc(GAZ[k].nom)}</button></td><td>${nf(x.s, d)} ${GAZ[k].u}</td><td>${nf(x.r, d)}</td><td class="${x.net ? 'net' : ''}">${sg(x.e, Math.max(d, 1))}${x.net ? (x.e > 0 ? ' ▲ net' : ' ▼ net') : ''}</td></tr>`; }).join('')}</tbody></table>
     <p class="note">Référence : moyenne entre 15 et 30 km. « net » : écart régulier d'un mois à l'autre. Un pixel de gaz (5,5 km) inclut le voisinage et n'indique pas l'origine de l'écart.</p></section>
@@ -94,8 +95,9 @@ function ouvrir(id) {
    <section class="bloc l12"><details><summary>Tableau des valeurs mensuelles</summary><div class="defile">${tableMois(s)}</div></details>${m ? `<p class="note">Vent dominant : il vient ${m.sec} de novembre à avril, et ${m.hum} de juin à septembre. Humidité moyenne : ${nf(moy(m.HR), 0)} %.</p>` : ''}</section>
   </div>`;
   if (!f.open) f.showModal(); f.querySelector('[data-x=fermer]').focus({preventScroll: true, focusVisible: false}); f.scrollTop = 0; majListe();
-  f.querySelectorAll('[data-g]').forEach(b => b.onclick = () => choisir(s, b.dataset.g));
-  $('#serie').onchange = e => choisir(s, e.target.value);
+  f.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { couche = b.dataset.g; choisir(s, couche); peindre(s); });
+  $('#serie').onchange = e => { couche = e.target.value; choisir(s, couche); peindre(s); };
+  $('#b-lst').onclick = () => { couche = 'lst'; peindre(s); };
   f.querySelectorAll('[data-x]').forEach(b => b.onclick = () => ({mois: () => csvMois(s), feux: () => csvFeux(s), geo: () => geoSite(s), pdf: imprimer, fermer})[b.dataset.x]());
   choisir(s, serie);
   barres('#g-feux', D.mois.map(k => s.feux.filter(x => x[0].startsWith(k)).length), {coul: '#c2521b', u: 'jours de feu', d: 0, h: 190, w: 560});
@@ -113,17 +115,32 @@ async function miniCarte(s, n) {
   mini.createPane('pixels').style.cssText += ';z-index:390;opacity:.85';
   const lim = window.L.polygon(s.limite, {color: '#e0201b', weight: 3, fill: false, interactive: false}).addTo(mini);
   const cadrer = () => { if (n !== demande) return; mini.invalidateSize({animate: false}); mini.fitBounds(lim.getBounds(), {padding: [14, 14], maxZoom: 18, animate: false}); };
-  cadrer(); requestAnimationFrame(cadrer);
+  calque = window.L.layerGroup().addTo(mini); cadrer(); requestAnimationFrame(cadrer); peindre(s);
   try {
     const r = await fetch(`data/pixels/${s.id}.json`); if (!r.ok) throw 0;
     const px = await r.json(); if (n !== demande) return; pixels = px;
-    const v = px.map(p => p[0]).sort((a, b) => a - b), a = v[Math.floor(v.length * .02)], b = Math.max(v[Math.floor((v.length - 1) * .98)], a + .5);
-    const rendu = window.L.canvas({padding: .3, pane: 'pixels'});
-    px.forEach(p => { const c = couleur(PAL_T, (p[0] - a) / (b - a));
-      window.L.polygon(p.slice(1), {renderer: rendu, weight: 1, color: c, fillColor: c, fillOpacity: 1, opacity: 1, pane: 'pixels'}).bindTooltip(nf(p[0], 1) + ' °C', {sticky: true}).addTo(mini); });
-    $('#mini-leg').innerHTML = echelle('Température moyenne (°C)', PAL_T, [nf(a, 1), nf(b, 1)], s.contour ? 'Pixels de 30 m découpés sur la limite réelle' : 'Site connu par un point GPS : découpe sur un disque de 150 m, pas sur le contour réel');
-    histogramme(v); cadrer();
-  } catch (e) { if (n === demande) { $('#mini-leg').textContent = 'Pixels indisponibles pour ce site.'; $('#g-hist').innerHTML = '<p class="note">Pixels indisponibles.</p>'; } }
+    peindre(s); histogramme(px.map(p => p[0]).sort((a, b) => a - b)); cadrer();
+  } catch (e) { if (n === demande) { pixels = []; peindre(s); $('#g-hist').innerHTML = '<p class="note">Pixels indisponibles.</p>'; } }
+}
+/* Carte de la décharge : pixels de température, ou valeur unique du gaz choisi */
+function peindre(s) {
+  if (!mini || !calque) return;
+  calque.clearLayers(); const gaz = couche !== 'lst', leg = $('#mini-leg');
+  $('#mini-titre').textContent = (gaz ? GAZ[couche].nom : 'Température du sol') + ' sur la décharge'; $('#b-lst').hidden = !gaz;
+  if (gaz) {
+    const x = s.gaz[couche], g = GAZ[couche], ind = INDIC[couche], b = bornes(ind), t = position(ind, x.e, b), c = couleur(ind.pal, t);
+    window.L.polygon(s.limite, {pane: 'pixels', weight: 0, fillColor: c, fillOpacity: .75, interactive: false}).addTo(calque)
+      .bindTooltip(`<b>${nf(x.s, g.d)} ${g.u}</b><br>écart ${ind.f(x.e)}`, {permanent: true, direction: 'center', className: 'valeur'}).openTooltip();
+    leg.innerHTML = echelle(ind.nom, ind.pal, b.map(ind.f), 'Écart avec la référence, sur l\'échelle des ' + D.sites.length + ' décharges. Une seule valeur par site : le pixel de gaz (5,5 km) est plus grand que la décharge.', t);
+    return;
+  }
+  if (!pixels) { leg.textContent = 'Chargement des pixels…'; return; }
+  if (!pixels.length) { leg.textContent = 'Pixels indisponibles pour ce site.'; return; }
+  const v = pixels.map(p => p[0]).sort((a, b) => a - b), a = v[Math.floor(v.length * .02)], b = Math.max(v[Math.floor((v.length - 1) * .98)], a + .5);
+  const rendu = window.L.canvas({padding: .3, pane: 'pixels'});
+  pixels.forEach(p => { const c = couleur(PAL_T, (p[0] - a) / (b - a));
+    window.L.polygon(p.slice(1), {renderer: rendu, weight: 1, color: c, fillColor: c, fillOpacity: 1, opacity: 1, pane: 'pixels'}).bindTooltip(nf(p[0], 1) + ' °C', {sticky: true}).addTo(calque); });
+  leg.innerHTML = echelle('Température moyenne (°C)', PAL_T, [nf(a, 1), nf(b, 1)], s.contour ? 'Pixels de 30 m découpés sur la limite réelle' : 'Site connu par un point GPS : découpe sur un disque de 150 m, pas sur le contour réel');
 }
 function histogramme(v) {
   const e = v.at(-1) - v[0], pas = [.1, .2, .5, 1, 2].find(p => e / p <= 14) || 5, k0 = Math.floor(v[0] / pas + 1e-6), nb = Math.floor(v.at(-1) / pas + 1e-6) - k0 + 1;
@@ -220,7 +237,7 @@ async function demarrer() {
   window.L.control.layers({Satellite: fond, Plan: plan}, null, {position: 'topright'}).addTo(carte); window.L.control.scale({imperial: false, position: 'bottomright'}).addTo(carte);
   points = window.L.layerGroup().addTo(carte);
   vue(); majListe();
-  ['indic', 'region'].forEach(i => $('#' + i).onchange = majListe); $('#cherche').oninput = majListe;
+  $('#region').onchange = majListe; $('#indic').onchange = e => { const k = e.target.value; couche = GAZ[k] ? serie = k : 'lst'; majListe(); }; $('#cherche').oninput = majListe;
   $('#sites').onclick = e => { const b = e.target.closest('button'); if (b) ouvrir(+b.dataset.id); };
   $('#b-csv').onclick = csv; $('#b-geo').onclick = geojson;
   $('#fiche').addEventListener('close', apresFermeture);

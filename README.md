@@ -35,6 +35,8 @@ Le calcul complet consomme une part importante du quota mensuel gratuit d'Earth 
 
 Essai en local : `python -m http.server`, puis http://localhost:8000.
 
+Les passages récents des gaz autres que le méthane (`data/s5p.json`) viennent de Microsoft Planetary Computer. `outils/maj_s5p.py` les calcule, et `.github/workflows/s5p.yml` le lance chaque jour.
+
 ## Limites
 
 - 29 sites ont un contour réel : 25 numérisés sur image haute résolution, Sindia (tracée sur Sentinel-2, 10 m), Thiès Ouest, Dahra et Gamadji Saré (OpenStreetMap). La source de chaque contour est dans `outils/sites.json`. Les 43 autres sont des points GPS représentés par un disque de 150 m, faute de limite nette sur l'image.

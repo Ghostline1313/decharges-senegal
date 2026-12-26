@@ -30,7 +30,7 @@ const INDIC = {
   feux: {nom: 'Jours de feu détectés', v: s => s.feux.length, f: v => nf(v, 0) + ' j', pal: PAL_FEU, seq: true},
   lst:  {nom: 'Sol plus chaud que ses abords (°C)', v: s => s.lst.ecart, f: v => sg(v, 1) + ' °C', pal: PAL_DIV}
 };
-let D, carte, mini, pixels = null, points, courant = null, serie = 'CH4', couche = 'lst', calque = null, demande = 0, lecture = null, PAN = null, carteP = null;
+let D, carte, mini, pixels = null, points, courant = null, serie = 'CH4', couche = 'lst', calque = null, demande = 0, lecture = null, PAN = null, S5 = null, carteP = null;
 
 function couleur(pal, t) {
   t = Math.max(0, Math.min(1, t)) * (pal.length - 1);
@@ -203,17 +203,21 @@ function blocPanaches(P) {
    <p class="note">Cliquez sur une date pour voir son panache. Heures en temps universel (heure du Sénégal). Plusieurs lignes à la même heure sont des panaches distincts ou des tracés différents d'un même passage. Un panache suit le vent : il peut s'étendre bien au-delà de la décharge. ${srcP()} Données et images réutilisables à titre non commercial, avec mention de la source ; couleurs adaptées pour cette application.</p>`;
 }
 const uni = g => g.u ? ' ' + g.u : '';
+/* Passages récents (Planetary Computer) si disponibles, sinon mesures mensuelles. Du plus récent au plus ancien. */
 function mesures(s) {
-  const g = GAZ[serie], d = Math.max(1, g.d), M = s.series[serie][0], v = M.filter(y => y != null), a = Math.min(...v), b = Math.max(...v);
-  return {g, d, M, v, a, b, pos: y => b > a ? (y - a) / (b - a) : .5};
+  const g = GAZ[serie], d = Math.max(1, g.d), P = (serie !== 'CH4' && S5?.gaz[serie] || []).filter(x => String(s.id) in x[1]);
+  const jour = P.some(x => x[1][s.id] != null);
+  const L = jour ? P.map(([q, v]) => ({t: `${dateFr(q.slice(0, 10))}, ${q.slice(11).replace(':', ' h ')}`, y: v[s.id]})) : D.mois.map((m, k) => ({t: moisFr(m), y: s.series[serie][0][k]})).reverse();
+  const v = L.map(x => x.y).filter(y => y != null), a = Math.min(...v), b = Math.max(...v);
+  return {g, d, L, v, a, b, jour, moyenne: jour ? moy(v) : s.gaz[serie].s, pos: y => b > a ? (y - a) / (b - a) : .5};
 }
 function blocMois(s) {
-  const {g, d, M, v, a, b, pos} = mesures(s), quand = y => moisFr(D.mois[M.indexOf(y)]);
-  return `<h3>${esc(g.nom)} : mesures par satellite</h3>
-   <div class="pan-cles"><div><b>${nf(s.gaz[serie].s, d)}${uni(g)}</b><span>moyenne sur la décharge</span></div><div><b>${nf(b, d)}${uni(g)}</b><span>mois le plus fort, ${quand(b)}</span></div><div><b>${v.length} mois sur ${M.length}</b><span>avec une mesure</span></div></div>
+  const {g, d, L, v, b, jour, moyenne, pos} = mesures(s), mot = jour ? 'passage' : 'mois';
+  return `<h3>${esc(g.nom)} : ${jour ? `passages des ${S5.jours} derniers jours` : 'mesures par satellite'}</h3>
+   <div class="pan-cles"><div><b>${nf(moyenne, d)}${uni(g)}</b><span>moyenne sur la décharge</span></div><div><b>${nf(b, d)}${uni(g)}</b><span>${mot} le plus fort, ${L.find(x => x.y === b).t}</span></div><div><b>${v.length} ${mot}${jour && v.length > 1 ? 's' : ''} sur ${L.length}</b><span>avec une mesure${jour ? ' valable (sans nuages, bonne qualité)' : ''}</span></div></div>
    <div class="pan"><div class="pan-c"><div id="carte-pan"></div><div id="pan-leg"></div></div>
-   <div class="pan-l"><table><thead><tr><th>Mois</th><th>Couleur</th><th>Valeur</th></tr></thead><tbody>${M.map((y, k) => `<tr><td>${y == null ? moisFr(D.mois[k]) : `<button type="button" data-p="${k}">${moisFr(D.mois[k])}</button>`}</td><td>${y == null ? '' : `<i class="teinte" style="background:${couleur(PAL_GAZ[serie], pos(y))}"></i>`}</td><td>${y == null ? 'pas de mesure' : nf(y, d) + uni(g)}</td></tr>`).reverse().join('')}</tbody></table></div></div>
-   <p class="note">Cliquez sur un mois pour colorer la décharge selon sa mesure. Source : Sentinel-5P (TROPOMI), une seule valeur par mois, car le pixel de gaz (5,5 km) est plus grand que la décharge et inclut son voisinage.${serie === 'CH4' ? '' : ' Carbon Mapper ne publie pas de panaches pour ce polluant.'}</p>`;
+   <div class="pan-l"><table><thead><tr><th>${jour ? 'Passage' : 'Mois'}</th><th>Couleur</th><th>Valeur</th></tr></thead><tbody>${L.map((x, k) => `<tr><td>${x.y == null ? x.t : `<button type="button" data-p="${k}">${x.t}</button>`}</td><td>${x.y == null ? '' : `<i class="teinte" style="background:${couleur(PAL_GAZ[serie], pos(x.y))}"></i>`}</td><td>${x.y == null ? (jour ? 'non exploitable' : 'pas de mesure') : nf(x.y, d) + uni(g)}</td></tr>`).join('')}</tbody></table></div></div>
+   <p class="note">${jour ? `Cliquez sur un passage pour colorer la décharge selon sa mesure. Heures en temps universel (heure du Sénégal). Source : Copernicus Sentinel-5P, via Microsoft Planetary Computer, mis à jour le ${dateFr(S5.maj.slice(0, 10))}. Valeur du pixel satellite qui contient la décharge (environ 5,5 km) : il inclut son voisinage. Une mesure isolée est moins sûre qu'une moyenne mensuelle.` : 'Cliquez sur un mois pour colorer la décharge selon sa mesure. Source : Sentinel-5P (TROPOMI), une seule valeur par mois, car le pixel de gaz (5,5 km) est plus grand que la décharge et inclut son voisinage.'}${serie === 'CH4' ? '' : ' Carbon Mapper ne publie pas de panaches pour ce polluant.'}</p>`;
 }
 function fondP(s) {
   carteP = window.L.map('carte-pan', {maxZoom: 18, zoomSnap: .25, scrollWheelZoom: false}); sat().addTo(carteP); window.L.control.scale({imperial: false}).addTo(carteP);
@@ -221,14 +225,14 @@ function fondP(s) {
 }
 const choixP = i => $('#b-pan').querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.p === i));
 function carteMois(s) {
-  const {g, d, M, a, b, pos} = mesures(s), pal = PAL_GAZ[serie], nom = g.nom; fondP(s); const c = carteP;
+  const {g, d, L, a, b, jour, pos} = mesures(s), pal = PAL_GAZ[serie], nom = g.nom; fondP(s); const c = carteP;
   const forme = window.L.polygon(s.limite, {color: '#e0201b', weight: 3, fillOpacity: .85, interactive: false}).addTo(c).bindTooltip('', {permanent: true, direction: 'center', className: 'valeur'}).openTooltip();
   const montrer = k => {
-    const y = M[k], t = pos(y); forme.setStyle({fillColor: couleur(pal, t)}); forme.setTooltipContent(`<b>${nf(y, d)}${uni(g)}</b><br>${moisFr(D.mois[k])}`);
-    $('#pan-leg').innerHTML = echelle(`${moisFr(D.mois[k])} · ${nom}`, pal, [nf(a, d) + uni(g), nf(b, d) + uni(g)], 'Du mois le plus faible au mois le plus fort de cette décharge. Contour rouge : limite de la décharge.', t); choixP(k);
+    const {y, t: quand} = L[k], t = pos(y); forme.setStyle({fillColor: couleur(pal, t)}); forme.setTooltipContent(`<b>${nf(y, d)}${uni(g)}</b><br>${quand}`);
+    $('#pan-leg').innerHTML = echelle(`${quand} · ${nom}`, pal, [nf(a, d) + uni(g), nf(b, d) + uni(g)], `Du ${jour ? 'passage' : 'mois'} le plus faible au plus fort de cette décharge. Contour rouge : limite de la décharge.`, t); choixP(k);
   };
   $('#b-pan').querySelectorAll('[data-p]').forEach(e => e.onclick = () => montrer(+e.dataset.p));
-  montrer(M.findLastIndex(y => y != null));
+  montrer(L.findIndex(x => x.y != null));
   requestAnimationFrame(() => { if (carteP === c) { c.invalidateSize({animate: false}); c.fitBounds(s.limite, {padding: [24, 24], animate: false}); } });
 }
 function cartePanaches(s, P) {
@@ -326,6 +330,10 @@ async function demarrer() {
   try { const r = await fetch('data/decharges.json'); if (!r.ok) throw new Error(r.status); D = await r.json(); }
   catch (e) { $('main').innerHTML = '<p class="erreur">Les données n\'ont pas pu être chargées. Rechargez la page.</p>'; return; }
   try { const r = await fetch('data/panaches.json'); if (r.ok) PAN = await r.json(); } catch (e) { /* bloc masqué */ }
+  // Lu sur la branche main : la mise à jour quotidienne est visible sans attendre la publication du site
+  for (const u of ['https://raw.githubusercontent.com/ghostline1313/decharges-senegal/main/data/s5p.json', 'data/s5p.json']) {
+    try { const r = await fetch(u); if (r.ok) { S5 = await r.json(); break; } } catch (e) { /* mesures mensuelles à la place */ }
+  }
   Object.keys(GAZ).forEach(g => { if (D.sites.some(s => s.gaz[g])) INDIC[g] = {nom: 'Écart de ' + GAZ[g].nom + (GAZ[g].u ? ' en ' + GAZ[g].u : ''), v: s => s.gaz[g]?.e ?? null, f: v => sg(v, Math.max(1, GAZ[g].d)), pal: PAL_GAZ[g], gaz: true}; });
   $('#periode').textContent = D.sites.length + ' sites suivis par satellite';
   $('#indic').innerHTML = Object.entries(INDIC).map(([k, i]) => `<option value="${k}">${esc(i.nom)}</option>`).join('');

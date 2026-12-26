@@ -1,0 +1,8 @@
+pystac-client
+planetary-computer
+xarray
+h5netcdf
+fsspec
+aiohttp
+numpy
+h5py

@@ -128,10 +128,11 @@ function peindre(s) {
   calque.clearLayers(); const gaz = couche !== 'lst', leg = $('#mini-leg');
   $('#mini-titre').textContent = (gaz ? GAZ[couche].nom : 'Température du sol') + ' sur la décharge'; $('#b-lst').hidden = !gaz;
   if (gaz) {
-    const x = s.gaz[couche], g = GAZ[couche], ind = INDIC[couche], b = bornes(ind), t = position(ind, x.e, b), c = couleur(ind.pal, t);
-    window.L.polygon(s.limite, {pane: 'pixels', weight: 0, fillColor: c, fillOpacity: .75, interactive: false}).addTo(calque)
-      .bindTooltip(`<b>${nf(x.s, g.d)} ${g.u}</b><br>écart ${ind.f(x.e)}`, {permanent: true, direction: 'center', className: 'valeur'}).openTooltip();
-    leg.innerHTML = echelle(ind.nom, ind.pal, b.map(ind.f), 'Écart avec la référence, sur l\'échelle des ' + D.sites.length + ' décharges. Une seule valeur par site : le pixel de gaz (5,5 km) est plus grand que la décharge.', t);
+    const g = GAZ[couche], x = s.gaz[couche].s, d = Math.max(1, g.d), v = s.series[couche][0].filter(y => y != null), a = Math.min(...v), b = Math.max(...v), t = b > a ? (x - a) / (b - a) : .5;
+    const quand = y => moisFr(D.mois[s.series[couche][0].indexOf(y)]);
+    window.L.polygon(s.limite, {pane: 'pixels', weight: 0, fillColor: couleur(PAL_FEU, t), fillOpacity: .75, interactive: false}).addTo(calque)
+      .bindTooltip(`<b>${nf(x, d)} ${g.u}</b><br>moyenne`, {permanent: true, direction: 'center', className: 'valeur'}).openTooltip();
+    leg.innerHTML = echelle(g.nom + (g.u ? ' en ' + g.u : ''), PAL_FEU, [`${nf(a, d)} (${quand(a)})`, `${nf(b, d)} (${quand(b)})`], 'Mesures de cette décharge : du mois le plus faible au mois le plus fort, le repère marque sa moyenne. Une seule valeur par mois : le pixel de gaz (5,5 km) est plus grand que la décharge.', t);
     return;
   }
   if (!pixels) { leg.textContent = 'Chargement des pixels…'; return; }

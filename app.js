@@ -14,9 +14,11 @@ const GAZ = {
   O3:   {nom: 'Ozone (O₃)', u: 'mmol/m²', d: 1}
 };
 /* Une palette par polluant, de la plus faible à la plus forte valeur */
+/* Couleurs des cartes GHGSat : du violet (faible) au rouge (fort) */
+const PAL_CH4 = ['#6700ff', '#3a00ff', '#000ef1', '#00748a', '#00de20', '#49ff00', '#b4ff00', '#fff500', '#ffcf00', '#ffab00', '#ff6900', '#ff0400'];
 const PAL_GAZ = {
   NO2: ['#313695', '#4575b4', '#abd9e9', '#fee090', '#f46d43', '#a50026'],
-  CH4: ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'],
+  CH4: PAL_CH4,
   AER: ['#e0f2fe', '#f1f5f9', '#fde68a', '#d97706', '#451a03'],
   CO: ['#000004', '#57106e', '#bb3754', '#f98e09', '#fcffa4'],
   SO2: ['#f8fafc', '#94a3b8', '#facc15', '#f97316', '#be123c'],
@@ -25,12 +27,17 @@ const PAL_GAZ = {
 };
 const PAL_FEU = ['#fff3c4', '#fdbb63', '#f0702f', '#b3200f'];
 const PAL_DIV = ['#2166ac', '#92c5de', '#f7f7f7', '#f4a582', '#b2182b'];
+const PAL_PM = ['#f0fdfa', '#99e2d8', '#2ba6a0', '#0f6b74', '#062f3a'];
 const PAL_T = ['#313695', '#74add1', '#fee090', '#f46d43', '#a50026'];
 const INDIC = {
-  feux: {nom: 'Jours de feu détectés', v: s => s.feux.length, f: v => nf(v, 0) + ' j', pal: PAL_FEU, seq: true},
-  lst:  {nom: 'Sol plus chaud que ses abords (°C)', v: s => s.lst.ecart, f: v => sg(v, 1) + ' °C', pal: PAL_DIV}
+  feux: {nom: 'Jours de feu détectés', v: s => s.feux.length, f: v => nf(v, 0) + ' j', pal: PAL_FEU, seq: true, u: 'jours'},
+  lst:  {nom: 'Sol plus chaud que ses abords (°C)', v: s => s.lst.ecart, f: v => sg(v, 1) + ' °C', pal: PAL_DIV, u: '°C'},
+  mw:   {nom: 'Feu le plus puissant (MW)', v: s => s.feux.length ? Math.max(...s.feux.map(x => x[1])) : null, f: v => nf(v, 1) + ' MW', pal: PAL_FEU, seq: true, u: 'MW'},
+  sol:  {nom: 'Température du sol (°C)', v: s => s.lst.site, f: v => nf(v, 1) + ' °C', pal: PAL_T, gaz: true, u: '°C', note: 'Moyenne sur la décharge, vers 11 h'},
+  pm25: {nom: 'Particules fines PM2,5 (µg/m³)', v: s => moy(s.pm?.PM25), f: v => nf(v, 0) + ' µg/m³', pal: PAL_PM, gaz: true, u: 'µg/m³', note: 'Modèle régional, pas une mesure sur place'},
+  pm10: {nom: 'Particules PM10 (µg/m³)', v: s => moy(s.pm?.PM10), f: v => nf(v, 0) + ' µg/m³', pal: PAL_PM, gaz: true, u: 'µg/m³', note: 'Modèle régional, pas une mesure sur place'}
 };
-let D, carte, mini, pixels = null, points, courant = null, serie = 'CH4', couche = 'lst', calque = null, demande = 0, lecture = null, PAN = null, S5 = null, carteP = null;
+let D, carte, mini, pixels = null, points, courant = null, serie = 'CH4', couche = 'lst', calque = null, demande = 0, lecture = null, PAN = null, S5 = null, carteP = null, barreMini, barreP;
 
 function couleur(pal, t) {
   t = Math.max(0, Math.min(1, t)) * (pal.length - 1);
@@ -62,7 +69,7 @@ function majListe() {
     L_point(s, v == null ? '#999' : couleur(ind.pal, position(ind, v, b)), v == null ? 'n.d.' : ind.f(v));
   });
   discrets();
-  legende(ind.nom, ind.pal, ind.gaz ? ['≤ ' + ind.f(b[0]), '≥ ' + ind.f(b[1])] : b.map(ind.f), ind.seq ? 'Échelle resserrée vers les fortes valeurs' : 'Écart par rapport au voisinage');
+  $('#legende').innerHTML = `<b>${esc(ind.nom)}</b>${barreV({u: ind.u, pal: ind.pal, a: b[0], b: b[1], pos: v => position(ind, v, b)})}<span>${ind.note || (ind.seq ? 'Échelle resserrée vers les fortes valeurs' : 'Écart par rapport au voisinage')}${ind.gaz ? '. Au-delà des bouts, la couleur ne change plus.' : ''}</span>`;
 }
 /* ---------- Animation des gaz : une image par jour, découpée sur le Sénégal (outils/cartes_gaz.py) ---------- */
 const VITESSES = {lente: 1400, normale: 800, rapide: 350}, TITRE_ANIM = '▶ Animation de l\'air, jour par jour';
@@ -166,7 +173,27 @@ function L_point(s, c, txt) {
 function echelle(t, pal, b, note, rep) {
   return `<b>${esc(t)}</b><div class="barre" style="background:linear-gradient(90deg,${pal.join(',')})">${rep == null ? '' : `<i style="left:${(100 * Math.max(0, Math.min(1, rep))).toFixed(1)}%"></i>`}</div><div class="bornes"><span>${b[0]}</span><span>${b[1]}</span></div><span>${esc(note)}</span>`;
 }
-function legende(...x) { $('#legende').innerHTML = echelle(...x); }
+/* Barre de couleurs verticale graduée, unité en tête, comme sur les cartes GHGSat */
+function barreV({u, pal, a, b, pos = v => b > a ? (v - a) / (b - a) : .5, rep}) {
+  const [T, d] = graduations(a, b, 7), p = v => (100 * Math.max(0, Math.min(1, pos(v)))).toFixed(1) + '%';
+  let haut = -1; const L = T.filter(v => { const x = parseFloat(p(v)); if (haut >= 0 && x - haut < 9) return false; haut = x; return true; });
+  return `<div class="bv">${u ? `<b>[${esc(u)}]</b>` : ''}<div class="bv-c"><div class="bv-b" style="background:linear-gradient(0deg,${pal.join(',')})">${rep == null ? '' : `<i style="bottom:${p(rep)}"></i>`}</div><div class="bv-t">${L.map(v => `<span style="bottom:${p(v)}">${nf(v, d).replace('-', '−')}</span>`).join('')}</div></div></div>`;
+}
+function controle(c, position, classe, html = '') {
+  const k = window.L.control({position}); k.onAdd = () => { const e = window.L.DomUtil.create('div', classe); e.innerHTML = html; return e; }; k.addTo(c); return k.getContainer();
+}
+const NORD = '<b>N</b><svg viewBox="0 0 12 40" width="12" height="40" aria-hidden="true"><path d="M6 0 11 11H1z"/><path d="M5 10h2v30H5z"/></svg>';
+/* Échelle de distance à damier noir et blanc */
+function damier(c, position = 'bottomright') {
+  const e = controle(c, position, 'damier');
+  const maj = () => {
+    const t = c.getSize(); if (!t.x) return;
+    const y = t.y / 2, m = c.distance(c.containerPointToLatLng([0, y]), c.containerPointToLatLng([120, y])); if (!(m > 0)) return;
+    const p = 10 ** Math.floor(Math.log10(m)), n = [8, 4, 2, 1].map(k => k * p).find(k => k <= m), km = n >= 2000, f = v => (km ? v / 1000 : v).toLocaleString('fr-FR');
+    e.innerHTML = `<div style="width:${(120 * n / m).toFixed(0)}px"><i></i><i></i><i></i><i></i></div><p><span>0</span><span>${f(n / 2)}</span><span>${f(n)}</span></p><small>${km ? 'km' : 'm'}</small>`;
+  };
+  c.on('zoomend moveend resize viewreset', maj); c.whenReady(maj);
+}
 function vue() { carte.fitBounds(D.sites.map(s => [s.lat, s.lon]), {padding: [30, 30], animate: false}); }
 function moy(t) { const v = (t || []).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
 function dateFr(j) { const [a, m, d] = j.split('-'); return `${+d} ${MOIS[m - 1]} ${a}`; }
@@ -222,10 +249,10 @@ function choisir(s, k) {
   blocIndic(s);
 }
 async function miniCarte(s, n) {
-  mini = window.L.map('mini', {maxZoom: 19, zoomSnap: .25, scrollWheelZoom: false}); sat().addTo(mini); window.L.control.scale({imperial: false}).addTo(mini);
+  mini = window.L.map('mini', {maxZoom: 19, zoomSnap: .25, scrollWheelZoom: false}); sat().addTo(mini); damier(mini); barreMini = controle(mini, 'topright', 'cadre-bv');
   mini.createPane('pixels').style.cssText += ';z-index:390;opacity:.85';
   const lim = window.L.polygon(s.limite, {color: '#e0201b', weight: 3, fill: false, interactive: false}).addTo(mini);
-  const cadrer = () => { if (n !== demande) return; mini.invalidateSize({animate: false}); mini.fitBounds(lim.getBounds(), {padding: [14, 14], maxZoom: 18, animate: false}); };
+  const cadrer = () => { if (n !== demande) return; mini.invalidateSize({animate: false}); mini.fitBounds(lim.getBounds(), {paddingTopLeft: [14, 14], paddingBottomRight: [100, 14], maxZoom: 18, animate: false}); };
   calque = window.L.layerGroup().addTo(mini); cadrer(); requestAnimationFrame(cadrer); peindre(s);
   try {
     const r = await fetch(`data/pixels/${s.id}.json`); if (!r.ok) throw 0;
@@ -234,7 +261,7 @@ async function miniCarte(s, n) {
   } catch (e) { if (n === demande) { pixels = []; peindre(s); $('#g-hist').innerHTML = '<p class="note">Pixels indisponibles.</p>'; } }
 }
 /* Carte de la décharge : pixels de température, ou valeur unique du gaz choisi */
-function recadrer(s) { mini.invalidateSize({animate: false}); mini.fitBounds(s.limite, {padding: [14, 14], maxZoom: 18, animate: false}); }
+function recadrer(s) { mini.invalidateSize({animate: false}); mini.fitBounds(s.limite, {paddingTopLeft: [14, 14], paddingBottomRight: [100, 14], maxZoom: 18, animate: false}); }
 function arreter() { clearInterval(lecture); lecture = null; const b = $('#b-lire'); if (b) b.textContent = '▶ Voir mois par mois'; }
 function peindre(s) {
   arreter();
@@ -242,18 +269,18 @@ function peindre(s) {
   calque.clearLayers(); const gaz = couche !== 'lst', leg = $('#mini-leg');
   $('#mini-titre').textContent = (gaz ? GAZ[couche].nom : 'Température du sol') + ' sur la décharge'; $('#b-lst').hidden = !gaz;
   if (gaz) {
-    const g = GAZ[couche], x = s.gaz[couche].s, d = Math.max(1, g.d), v = s.series[couche][0].filter(y => y != null), a = Math.min(...v), b = Math.max(...v), t = b > a ? (x - a) / (b - a) : .5;
+    const g = GAZ[couche], x = s.gaz[couche].s, d = Math.max(1, g.d), v = s.series[couche][0].filter(y => y != null), a = Math.min(...v), b = Math.max(...v);
     const M = s.series[couche][0], quand = y => moisFr(D.mois[M.indexOf(y)]), pos = y => b > a ? (y - a) / (b - a) : .5, teinte = y => couleur(PAL_GAZ[couche], pos(y));
     const forme = window.L.polygon(s.limite, {pane: 'pixels', weight: 0, fillColor: teinte(x), fillOpacity: 1, interactive: false}).addTo(calque)
       .bindTooltip('', {permanent: true, direction: 'center', className: 'valeur'}).openTooltip();
-    leg.innerHTML = echelle(g.nom + (g.u ? ' en ' + g.u : ''), PAL_GAZ[couche], [`${nf(a, d)} (${quand(a)})`, `${nf(b, d)} (${quand(b)})`], '', t) +
-      `<div class="mois-t"><b>Couleur de la décharge chaque mois</b><button type="button" id="b-lire">▶ Voir mois par mois</button><button type="button" id="b-moy">Moyenne</button></div>
+    leg.innerHTML = `<span>Mois le plus faible : ${nf(a, d)}${uni(g)} (${quand(a)}). Le plus fort : ${nf(b, d)}${uni(g)} (${quand(b)}).</span>
+      <div class="mois-t"><b>Couleur de la décharge chaque mois</b><button type="button" id="b-lire">▶ Voir mois par mois</button><button type="button" id="b-moy">Moyenne</button></div>
       <div class="mois-b">${M.map((y, k) => `<button type="button" data-m="${k}" ${y == null ? 'disabled' : `style="background:${teinte(y)}"`} title="${moisFr(D.mois[k])} : ${nf(y, d)} ${g.u}" aria-label="${moisFr(D.mois[k])} : ${nf(y, d)} ${g.u}"></button>`).join('')}</div>
       <div class="bornes"><span>${moisFr(D.mois[0])}</span><span>${moisFr(D.mois.at(-1))}</span></div><span>Le satellite donne une seule valeur par mois pour toute la décharge : le pixel de gaz (5,5 km) est plus grand qu'elle.</span>`;
     const montrer = k => {
       const y = k == null ? x : M[k];
       forme.setStyle({fillColor: teinte(y)}); forme.setTooltipContent(`<b>${nf(y, d)} ${g.u}</b><br>${k == null ? 'moyenne' : moisFr(D.mois[k])}`);
-      leg.querySelector('.barre i').style.left = (100 * Math.max(0, Math.min(1, pos(y)))).toFixed(1) + '%';
+      barreMini.innerHTML = barreV({u: g.u, pal: PAL_GAZ[couche], a, b, rep: y});
       leg.querySelectorAll('[data-m]').forEach(e => e.setAttribute('aria-pressed', +e.dataset.m === k && k != null));
       $('#b-moy').setAttribute('aria-pressed', k == null);
     };
@@ -267,13 +294,15 @@ function peindre(s) {
     montrer(null); recadrer(s);
     return;
   }
+  barreMini.innerHTML = '';
   if (!pixels) { leg.textContent = 'Chargement des pixels…'; return; }
   if (!pixels.length) { leg.textContent = 'Pixels indisponibles pour ce site.'; return; }
   const v = pixels.map(p => p[0]).sort((a, b) => a - b), a = v[Math.floor(v.length * .02)], b = Math.max(v[Math.floor((v.length - 1) * .98)], a + .5);
   const rendu = window.L.canvas({padding: .3, pane: 'pixels'});
   pixels.forEach(p => { const c = couleur(PAL_T, (p[0] - a) / (b - a));
     window.L.polygon(p.slice(1), {renderer: rendu, weight: 1, color: c, fillColor: c, fillOpacity: 1, opacity: 1, pane: 'pixels'}).bindTooltip(nf(p[0], 1) + ' °C', {sticky: true}).addTo(calque); });
-  leg.innerHTML = echelle('Température moyenne (°C)', PAL_T, [nf(a, 1), nf(b, 1)], s.contour ? 'Pixels de 30 m découpés sur la limite réelle' + (/OpenStreetMap/.test(s.source || '') ? ' (contour © contributeurs OpenStreetMap)' : '') : 'Site connu par un point GPS : découpe sur un disque de 150 m, pas sur le contour réel');
+  barreMini.innerHTML = barreV({u: '°C', pal: PAL_T, a, b});
+  leg.innerHTML = '<b>Température moyenne.</b> ' + (s.contour ? 'Pixels de 30 m découpés sur la limite réelle' + (/OpenStreetMap/.test(s.source || '') ? ' (contour © contributeurs OpenStreetMap)' : '') : 'Site connu par un point GPS : découpe sur un disque de 150 m, pas sur le contour réel');
   recadrer(s);
 }
 function histogramme(v) {
@@ -308,21 +337,31 @@ async function blocAir(s, n) {
 }
 
 /* ---------- Panaches de méthane (Carbon Mapper) ---------- */
-const SAT = {emi: 'EMIT (NASA)', tan: 'Tanager-1 (Planet)'};
-const debitP = p => p.debit == null ? 'pas encore chiffré' : `${nf(p.debit, 0)} ± ${nf(p.pm, 0)} kg/h`;
+const SAT = {ghg: 'GHGSat', emi: 'EMIT (NASA)', tan: 'Tanager-1 (Planet)'}, C_SAT = {ghg: '#c62828', emi: '#1f5fa8', tan: '#8a6d00'};
+const nomSat = p => SAT[p.sat] + (p.c ? '-C' + p.c : '');
+const tph = v => nf(v / 1000, 1);
+const debitP = p => p.debit == null ? 'pas encore chiffré' : `${tph(p.debit)} ± ${tph(p.pm)} t/h`;
+const PAL_DATE = ['#000080', '#0000ff', '#00ffff', '#ffff00', '#ff0000', '#800000'];
+let vueP = {sat: '', commune: false, large: true};
 function oterP() { if (carteP) { carteP.remove(); carteP = null; } }
 /* Le bloc suit l'indicateur choisi : panaches pour le méthane, sinon mesures mensuelles Sentinel-5P */
 function blocIndic(s) {
   oterP(); const el = $('#b-pan'), P = serie === 'CH4' && PAN && PAN.sites[s.id];
   if (P) { el.innerHTML = blocPanaches(P); cartePanaches(s, P); } else { el.innerHTML = blocMois(s); carteMois(s); }
 }
-const srcP = () => `Source : <a href="https://data.carbonmapper.org/" target="_blank" rel="noopener">Carbon Mapper</a>, consulté le ${dateFr(PAN.consulte)}.`;
+const lien = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
 function blocPanaches(P) {
-  return `<h3>Panaches de méthane vus par satellite</h3>
-   <div class="pan-cles"><div><b>${P.panaches.length}</b><span>panaches, de ${moisFr(P.panaches.at(-1).date.slice(0, 7))} à ${moisFr(P.panaches[0].date.slice(0, 7))}</span></div><div><b>${P.jours} jours sur ${P.observes}</b><span>jours observés avec du méthane visible (${nf(100 * P.jours / P.observes, 0)} %)</span></div><div><b>${nf(P.moyen, 0)} ± ${nf(P.pm, 0)} kg/h</b><span>débit moyen estimé de la décharge</span></div></div>
-   <div class="pan"><div class="pan-c"><div id="carte-pan"></div><div id="pan-leg"></div></div>
-   <div class="pan-l"><table><thead><tr><th>Date</th><th>Satellite</th><th>Débit de méthane</th></tr></thead><tbody>${P.panaches.map((p, i) => `<tr><td><button type="button" data-p="${i}">${dateFr(p.date)}, ${p.h.replace(':', ' h ')}</button></td><td>${SAT[p.sat]}</td><td>${debitP(p)}</td></tr>`).join('')}</tbody></table></div></div>
-   <p class="note">Cliquez sur une date pour voir son panache. Heures en temps universel (heure du Sénégal). Plusieurs lignes à la même heure sont des panaches distincts ou des tracés différents d'un même passage. Un panache suit le vent : il peut s'étendre bien au-delà de la décharge. ${srcP()} Données et images réutilisables à titre non commercial, avec mention de la source ; couleurs adaptées pour cette application.</p>`;
+  const G = P.panaches.filter(p => p.sat === 'ghg'), R = G.filter(p => p.date >= '2023'), Q = R.map(p => p.debit), m = moy(Q), fort = P.panaches.reduce((a, p) => (p.debit || 0) > (a.debit || 0) ? p : a), D = G.filter(p => p.dir), sud = D.filter(p => p.dir.startsWith('sud')).length, X = G.reduce((a, p) => p.max > a.max ? p : a);
+  const cle = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
+  return `<div class="titre-g"><h3>Panaches de méthane vus par satellite</h3><label class="pan-f">Satellite <select id="pan-sat"><option value="">Tous (${P.panaches.length})</option>${Object.keys(SAT).map(k => `<option value="${k}"${vueP.sat === k ? ' selected' : ''}>${SAT[k]} (${P.panaches.filter(p => p.sat === k).length})</option>`).join('')}</select></label></div>
+   <div class="pan-cles">${cle(tph(m) + ' t/h', `débit moyen GHGSat sur ${R.length} passages, 2023-2024 (de ${tph(Math.min(...Q))} à ${tph(Math.max(...Q))})`)}${cle(`${nf(P.moyen / 1000, 1)} ± ${nf(P.pm / 1000, 1)} t/h`, 'débit moyen selon Carbon Mapper')}${cle(debitP(fort), `débit le plus fort, ${dateFr(fort.date)}, ${nomSat(fort)}`)}
+    ${cle(`${nf(m * 8.76 * 27 / 1e6, 1)} million de tonnes`, 'de CO₂ équivalent par an, si le débit moyen GHGSat était constant (méthane × 27 sur 100 ans)')}${cle(`${sud} sur ${D.length}`, 'passages GHGSat où le vent porte le méthane vers le sud, le sud-est ou le sud-ouest')}${cle(nf(X.max, 0) + ' ppb', `excès maximal de méthane dans un pixel, ${dateFr(X.date)}, GHGSat`)}</div>
+   <div class="pan"><div class="pan-c"><div id="pan-tete"></div><div id="carte-pan"></div>
+     <div class="pan-b"><button type="button" id="p-large">Panache entier</button><button type="button" id="p-zoom">Zoom décharge</button><button type="button" id="p-orig">Origine des panaches</button><label><input type="checkbox" id="p-com"${vueP.commune ? ' checked' : ''}> Même échelle pour toutes les dates</label></div><div id="pan-leg"></div></div>
+   <div class="pan-l"><table><thead><tr><th>Date</th><th>Satellite</th><th>Débit (t/h)</th><th>Excès max.</th></tr></thead><tbody>${P.panaches.map((p, i) => `<tr data-sat="${p.sat}"><td><button type="button" data-p="${i}">${dateFr(p.date)}, ${p.h.replace(':', ' h ')}</button></td><td>${nomSat(p).replace(/ \(.*/, '')}</td><td>${p.debit == null ? 'non chiffré' : `${tph(p.debit)} ± ${tph(p.pm)}`}</td><td>${p.max ? nf(p.max, 0) + ' ppb' : ''}</td></tr>`).join('')}</tbody></table></div></div>
+   <h3 class="pan-h">Débit de méthane à chaque passage</h3><div id="g-debit"></div>
+   <p class="note">Cliquez sur une date ou sur un point pour voir son panache. Heures en temps universel (heure du Sénégal). Chaque mesure est un instantané : le débit change selon l'activité, le vent et la météo. Les satellites et les méthodes diffèrent, un écart entre deux années ne prouve donc pas une baisse ou une hausse. De 2021 à 2022, GHGSat a observé la décharge ${P.ghgsat.passages_2021_2022} fois et vu un panache ${P.ghgsat.avec_methane_2021_2022} fois ; pour 2023-2024, seuls les passages avec panache sont publiés. Plusieurs lignes EMIT ou Tanager-1 à la même heure sont des panaches distincts ou des tracés différents d'un même passage.</p>
+   <p class="note">Sources : GHGSat 2022, © GHGSat, ${lien('https://doi.org/10.5281/zenodo.16641834', 'Dogniaux et al., 2025')} (CC BY-NC-SA 4.0) ; GHGSat 2023-2024, ${lien('https://doi.org/10.5281/zenodo.22856924', 'Lama et al., SRON, 2026')} (CC BY 4.0) ; EMIT et Tanager-1, ${lien('https://data.carbonmapper.org/', 'Carbon Mapper')}, consulté le ${dateFr(PAN.consulte)}, usage non commercial. Images recolorées et reprojetées pour cette application.</p>`;
 }
 const uni = g => g.u ? ' ' + g.u : '';
 /* Deux fichiers voisins peuvent contenir le même passage : on n'en garde qu'un par tranche de 30 min, de préférence avec une mesure */
@@ -351,8 +390,8 @@ function blocMois(s) {
    <p class="note">${jour ? `Cliquez sur un passage pour colorer la décharge selon sa mesure. Heures en temps universel (heure du Sénégal). Source : Copernicus Sentinel-5P, via Microsoft Planetary Computer, mis à jour le ${dateFr(S5.maj.slice(0, 10))}. Valeur du pixel satellite qui contient la décharge (environ 5,5 km) : il inclut son voisinage. Une mesure isolée est moins sûre qu'une moyenne mensuelle.${v.some(y => y < 0) && serie !== 'AER' ? ' Une valeur négative veut dire que le gaz est trop faible pour être distingué du bruit de mesure.' : ''}` : 'Cliquez sur un mois pour colorer la décharge selon sa mesure. Source : Sentinel-5P (TROPOMI), une seule valeur par mois, car le pixel de gaz (5,5 km) est plus grand que la décharge et inclut son voisinage.'}${serie === 'CH4' ? '' : ' Carbon Mapper ne publie pas de panaches pour ce polluant.'}</p>`;
 }
 function fondP(s) {
-  carteP = window.L.map('carte-pan', {maxZoom: 18, zoomSnap: .25, scrollWheelZoom: false}); sat().addTo(carteP); window.L.control.scale({imperial: false}).addTo(carteP);
-  carteP.fitBounds(s.limite, {padding: [24, 24], animate: false});
+  carteP = window.L.map('carte-pan', {maxZoom: 18, zoomSnap: .25, scrollWheelZoom: false}); sat().addTo(carteP); damier(carteP); controle(carteP, 'topleft', 'nord', NORD); barreP = controle(carteP, 'topright', 'cadre-bv');
+  carteP.fitBounds(s.limite, {paddingTopLeft: [24, 24], paddingBottomRight: [120, 24], animate: false});
 }
 const choixP = i => $('#b-pan').querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.p === i));
 function carteMois(s) {
@@ -360,30 +399,87 @@ function carteMois(s) {
   const forme = window.L.polygon(s.limite, {color: '#e0201b', weight: 3, fillOpacity: .85, interactive: false}).addTo(c).bindTooltip('', {permanent: true, direction: 'center', className: 'valeur'}).openTooltip();
   const montrer = k => {
     const {y, t: quand} = L[k], t = pos(y); forme.setStyle({fillColor: couleur(pal, t)}); forme.setTooltipContent(`<b>${nf(y, d)}${uni(g)}</b><br>${quand}`);
-    $('#pan-leg').innerHTML = echelle(`${quand} · ${nom}`, pal, [nf(a, d) + uni(g), nf(b, d) + uni(g)], `Du ${jour ? 'passage' : 'mois'} le plus faible au plus fort de cette décharge. Contour rouge : limite de la décharge.`, t); choixP(k);
+    barreP.innerHTML = barreV({u: g.u, pal, a, b, rep: y});
+    $('#pan-leg').innerHTML = `<b>${esc(quand)} · ${esc(nom)}</b><br>Du ${jour ? 'passage' : 'mois'} le plus faible au plus fort de cette décharge. Contour rouge : limite de la décharge.`; choixP(k);
   };
   $('#b-pan').querySelectorAll('[data-p]').forEach(e => e.onclick = () => montrer(+e.dataset.p));
   montrer(L.findIndex(x => x.y != null));
-  requestAnimationFrame(() => { if (carteP === c) { c.invalidateSize({animate: false}); c.fitBounds(s.limite, {padding: [24, 24], animate: false}); } });
+  requestAnimationFrame(() => { if (carteP === c) { c.invalidateSize({animate: false}); c.fitBounds(s.limite, {paddingTopLeft: [24, 24], paddingBottomRight: [120, 24], animate: false}); } });
+}
+/* Lit une image de panache : code 0 = pas de mesure, sinon valeur = base + (code - 1) × pas */
+const lusP = new Map();
+async function lireP(p) {
+  if (!lusP.has(p.id)) lusP.set(p.id, (async () => {
+    const im = new Image(); im.src = `data/panaches/${p.id}.png?v=2`; await im.decode();
+    const c = document.createElement('canvas'), l = c.width = im.naturalWidth, h = c.height = im.naturalHeight, k = c.getContext('2d', {willReadFrequently: true});
+    k.drawImage(im, 0, 0); return {l, h, d: k.getImageData(0, 0, l, h).data};
+  })().catch(e => { lusP.delete(p.id); throw e; }));
+  return lusP.get(p.id);
 }
 function cartePanaches(s, P) {
-  fondP(s); const c = carteP; let image = null;
-  window.L.polygon(s.limite, {color: '#e0201b', weight: 3, fill: false, interactive: false}).addTo(carteP);
-  const montrer = i => {
-    const p = P.panaches[i]; if (image) image.remove();
-    image = window.L.imageOverlay(`data/panaches/${p.id}.png`, p.cadre, {opacity: .85, className: 'px-net', alt: 'Panache de méthane du ' + dateFr(p.date)}).addTo(carteP);
-    carteP.invalidateSize({animate: false}); carteP.fitBounds(window.L.latLngBounds(p.cadre).extend(window.L.latLngBounds(s.limite)), {padding: [16, 16], animate: false});
-    $('#pan-leg').innerHTML = echelle(`${dateFr(p.date)} · ${SAT[p.sat]} · ${debitP(p)}`, PAL_GAZ.CH4, ['0', '3 000 et plus'], `Méthane en excès dans l'air, en ppm·m. Vent : ${nf(p.vent, 1)} m/s. Contour rouge : limite de la décharge.`);
-    choixP(i);
+  fondP(s); const c = carteP; let calq = null, n = 0, cour = 0, orig = false, lu = null;
+  window.L.polygon(s.limite, {color: '#e0201b', weight: 2, fill: false, interactive: false}).addTo(c);
+  const info = window.L.tooltip({direction: 'top', offset: [0, -6]}), el = $('#b-pan');
+  const unite = p => p.sat === 'ghg' ? 'ppb' : 'ppm·m';
+  const cadrer = () => {
+    const p = P.panaches[cour], b = window.L.latLngBounds(s.limite); if (orig) P.origines.forEach(o => b.extend([o[0], o[1]])); c.invalidateSize({animate: false});
+    c.fitBounds(vueP.large && !orig ? b.extend(window.L.latLngBounds(p.cadre)) : b, {paddingTopLeft: [16, 16], paddingBottomRight: [120, 24], animate: false});
+    $('#p-large').setAttribute('aria-pressed', !orig && vueP.large); $('#p-zoom').setAttribute('aria-pressed', !orig && !vueP.large); $('#p-orig').setAttribute('aria-pressed', orig);
   };
-  $('#fiche').querySelectorAll('[data-p]').forEach(b => b.onclick = () => montrer(+b.dataset.p));
-  montrer(0); requestAnimationFrame(() => { if (carteP === c) montrer(0); });
+  const montrer = async (i, garder) => {
+    const p = P.panaches[i], q = ++n; cour = i; orig = false; choixP(i); { const l = el.querySelector('.pan-l'), r = el.querySelector(`[data-p="${i}"]`).closest('tr'); if (r.offsetTop < l.scrollTop + 40 || r.offsetTop > l.scrollTop + l.clientHeight - 60) l.scrollTop = r.offsetTop - 80; } choixD(i);
+    $('#pan-tete').innerHTML = `<div><b>${dateFr(p.date)}, ${p.h.replace(':', ' h ')}</b><span>${nomSat(p)} · vent ${nf(p.vent, 1)} m/s${p.dir ? `, panache porté vers ${/^[eo]/.test(p.dir) ? 'l\'' : 'le '}${p.dir}` : ''}${p.surf ? ` · ${nf(p.surf, 1)} km²` : ''}</span></div><div class="debit"><span>Débit</span><b>${debitP(p)}</b></div>`;
+    let I; try { I = await lireP(p); } catch (e) { if (q === n && carteP === c) { if (calq) calq.remove(); calq = lu = null; barreP.innerHTML = ''; $('#pan-leg').textContent = 'Cette image n\'a pas pu être chargée. Réessayez.'; } return; }
+    if (q !== n || carteP !== c) return;
+    const ghg = p.sat === 'ghg', a = ghg && !vueP.commune ? Math.max(0, p.base) : 0, b = !ghg ? 3000 : vueP.commune ? 200 : p.max;
+    const pal = Array.from({length: 256}, (_, k) => couleur(PAL_CH4, (p.base + (k - 1) * p.pas - a) / (b - a)).match(/\d+/g).map(Number));
+    const t = document.createElement('canvas'); t.width = I.l; t.height = I.h; const k = t.getContext('2d'), D = k.createImageData(I.l, I.h);
+    for (let x = 0; x < I.d.length; x += 4) { const v = I.d[x]; if (v) { [D.data[x], D.data[x + 1], D.data[x + 2]] = pal[v]; D.data[x + 3] = 255; } }
+    k.putImageData(D, 0, 0); if (calq) calq.remove(); lu = {p, I};
+    calq = window.L.imageOverlay(t.toDataURL(), p.cadre, {className: 'px-net', alt: 'Panache de méthane du ' + dateFr(p.date)}).addTo(c);
+    barreP.innerHTML = barreV({u: unite(p), pal: PAL_CH4, a, b});
+    $('#pan-leg').textContent = (ghg ? `Méthane en excès par rapport à l'air voisin, moyenne de la colonne d'air. ${vueP.commune ? 'Échelle commune : le rouge vaut 200 ppb et plus.' : 'L\'échelle change à chaque date : le rouge est le maximum du jour.'}` : 'Méthane en excès dans l\'air. Le rouge vaut 3 000 ppm·m et plus. Cette unité ne se compare pas directement aux ppb de GHGSat.') + ' Contour rouge : limite de la décharge.';
+    if (!garder) cadrer();
+  };
+  const origines = () => {
+    n++; orig = true; lu = null; if (calq) calq.remove(); choixP(-1); choixD(-1);
+    const O = P.origines.map(o => [...o, Date.parse(o[2])]), t = O.map(o => o[3]), a = Math.min(...t), b = Math.max(...t), pc = v => ((v - a) / (b - a) * 100).toFixed(1);
+    calq = window.L.layerGroup(O.map(o => window.L.circleMarker([o[0], o[1]], {radius: 6, weight: 1.5, color: '#fff', fillColor: couleur(PAL_DATE, (o[3] - a) / (b - a)), fillOpacity: 1}).bindTooltip(dateFr(o[2])))).addTo(c);
+    const M = []; for (let m = new Date(a); ;) { m = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 1)); if (+m > b) break; if (m.getUTCMonth() % 2 === 0) M.push(m); }
+    barreP.innerHTML = `<div class="bv"><b>Date</b><div class="bv-c"><div class="bv-b" style="background:linear-gradient(0deg,${PAL_DATE.join(',')})"></div><div class="bv-t">${M.map(m => `<span style="bottom:${pc(+m)}%">${MOIS[m.getUTCMonth()]} ${m.getUTCFullYear()}</span>`).join('')}</div></div></div>`;
+    $('#pan-tete').innerHTML = `<div><b>Origine des panaches, 2022</b><span>${O.length} points de départ vérifiés à la main dans le jeu de données GHGSat</span></div>`;
+    $('#pan-leg').textContent = 'Chaque point est un endroit d\'où part un panache, coloré selon sa date. Contour rouge : limite utilisée par l\'application ; plusieurs panaches partent du sud-ouest, en dehors de ce contour. Les points de 2023-2024 ne sont pas publiés.'; cadrer();
+  };
+  c.on('mousemove', e => {
+    if (!lu) return; const {p, I} = lu, [[S, O], [N, E]] = p.cadre, x = Math.floor((e.latlng.lng - O) / (E - O) * I.l), y = Math.floor((mercY(N) - mercY(e.latlng.lat)) / (mercY(N) - mercY(S)) * I.h);
+    const v = x >= 0 && y >= 0 && x < I.l && y < I.h ? I.d[4 * (y * I.l + x)] : 0;
+    if (v) info.setLatLng(e.latlng).setContent(`${nf(p.base + (v - 1) * p.pas, 0)} ${unite(p)}`).addTo(c); else info.remove();
+  }).on('mouseout', () => info.remove());
+  const filtrer = () => { el.querySelectorAll('[data-sat]').forEach(r => r.hidden = !!vueP.sat && r.dataset.sat !== vueP.sat); grapheDebit(P, montrer); };
+  const premier = () => P.panaches.findIndex(p => p.sat === (vueP.sat || 'ghg') && p.debit != null);
+  el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => montrer(+b.dataset.p));
+  $('#pan-sat').onchange = e => { vueP.sat = e.target.value; filtrer(); montrer(premier()); };
+  $('#p-large').onclick = () => { vueP.large = true; if (orig) montrer(cour); else cadrer(); };
+  $('#p-zoom').onclick = () => { vueP.large = false; if (orig) montrer(cour); else cadrer(); };
+  $('#p-orig').onclick = origines; $('#p-com').onchange = e => { vueP.commune = e.target.checked; montrer(cour, !orig); };
+  filtrer(); requestAnimationFrame(() => { if (carteP === c) montrer(premier()); });
+}
+/* Débit de chaque passage chiffré, avec son incertitude */
+const choixD = i => $('#g-debit').querySelectorAll('[data-d]').forEach(g => g.classList.toggle('choisi', +g.dataset.d === i));
+function grapheDebit(P, montrer) {
+  const petit = innerWidth <= 900, w = petit ? 440 : 1200, h = 250, g = 34, L = P.panaches.map((p, i) => ({p, i, t: Date.parse(p.date)})).filter(x => x.p.debit != null && (!vueP.sat || x.p.sat === vueP.sat));
+  const T = P.panaches.filter(p => p.debit != null).map(p => Date.parse(p.date)), a = Math.min(...T) - 30 * 864e5, b = Math.max(...T) + 30 * 864e5, mx = Math.max(...P.panaches.map(p => (p.debit || 0) + (p.pm || 0))) / 1000 * 1.03;
+  const [gr, d] = graduations(0, mx), X = t => g + (w - g - 8) * (t - a) / (b - a), Y = v => 8 + (h - 34) * (1 - v / mx), axe = [];
+  for (let y = new Date(a).getUTCFullYear(); y <= new Date(b).getUTCFullYear(); y++) (petit ? [0] : [0, 6]).forEach(m => { const t = Date.UTC(y, m, 1); if (t >= a && t <= b - 40 * 864e5) axe.push([t, `${MOIS[m]} ${y}`]); });
+  $('#g-debit').innerHTML = `<div class="cle-l">${Object.keys(SAT).filter(k => !vueP.sat || k === vueP.sat).map(k => `<span><i style="background:${C_SAT[k]};height:10px;width:10px;border-radius:50%"></i>${SAT[k]}</span>`).join('')}<span>t/h, trait vertical : incertitude</span></div>
+  <svg class="graphe" viewBox="0 0 ${w} ${h}" role="img" aria-label="Débit de méthane à chaque passage de satellite">${gr.map(v => `<line x1="${g}" x2="${w - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e4e9de"/><text x="${g - 7}" y="${Y(v) + 4}" text-anchor="end">${nf(v, d)}</text>`).join('')}${axe.map(([t, x]) => `<line x1="${X(t)}" x2="${X(t)}" y1="${h - 26}" y2="${h - 21}" stroke="#8a9484"/><text x="${X(t)}" y="${h - 6}" text-anchor="middle">${x}</text>`).join('')}${L.map(({p, i, t}) => `<g data-d="${i}" stroke="${C_SAT[p.sat]}" fill="${C_SAT[p.sat]}"><line x1="${X(t)}" x2="${X(t)}" y1="${Y((p.debit + p.pm) / 1000)}" y2="${Y(Math.max(0, p.debit - p.pm) / 1000)}" stroke-width="1.5" opacity=".45"/><circle cx="${X(t)}" cy="${Y(p.debit / 1000)}" r="5" stroke="#fff" stroke-width="1.5"/><circle cx="${X(t)}" cy="${Y(p.debit / 1000)}" r="11" fill="transparent" stroke="none"/></g>`).join('')}</svg>`;
+  $('#g-debit').querySelectorAll('[data-d]').forEach(e => { const p = P.panaches[+e.dataset.d]; e.onclick = () => montrer(+e.dataset.d); e.onpointermove = ev => bulle(ev, `<b>${dateFr(p.date)}</b><br>${nomSat(p)}<br>${debitP(p)}`); e.onpointerleave = cacher; });
 }
 
 /* ---------- Graphiques ---------- */
 const ROUGE = '#c62828', BLEU = '#1f5fa8';
-function graduations(mn, mx) {
-  const brut = (mx - mn) / 4 || 1, p = 10 ** Math.floor(Math.log10(brut)), pas = [1, 2, 5, 10].map(k => k * p).find(k => k >= brut - 1e-9), t = [];
+function graduations(mn, mx, nb = 4) {
+  const brut = (mx - mn) / nb || 1, p = 10 ** Math.floor(Math.log10(brut)), pas = [1, 2, 5, 10].map(k => k * p).find(k => k >= brut - 1e-9), t = [];
   for (let v = Math.ceil(mn / pas - 1e-9) * pas; v <= mx + pas * 1e-6; v += pas) t.push(Math.abs(v) < pas * 1e-6 ? 0 : v);
   return [t, Math.max(0, -Math.floor(Math.log10(pas) + 1e-9))];
 }
@@ -436,7 +532,7 @@ function csvMois(s) {
   telecharger(nomFic(s) + '_mensuel.csv', versCsv([['Mois', ...C.map(c => { if (GAZ[c[0]]) g = GAZ[c[0]].nom; return c[1] === 'référence' ? g + ', référence' : c[1]; })], ...D.mois.map((m, i) => [m, ...C.map(c => c[2][i])])]), 'text/csv');
 }
 function csvFeux(s) { telecharger(nomFic(s) + '_feux.csv', versCsv([['Date', 'Puissance maximale (MW)'], ...s.feux]), 'text/csv'); }
-function csvPanaches(s) { telecharger(nomFic(s) + '_panaches.csv', versCsv([['Date', 'Heure (UTC)', 'Satellite', 'Débit (kg/h)', 'Incertitude (kg/h)', 'Vent (m/s)', 'Source'], ...PAN.sites[s.id].panaches.map(p => [p.date, p.h, SAT[p.sat], p.debit, p.pm, p.vent, 'Carbon Mapper'])]), 'text/csv'); }
+function csvPanaches(s) { telecharger(nomFic(s) + '_panaches.csv', versCsv([['Date', 'Heure (UTC)', 'Satellite', 'Débit (kg/h)', 'Incertitude (kg/h)', 'Vent (m/s)', 'Direction du panache', 'Excès maximal (ppb)', 'Surface du panache (km²)', 'Source'], ...PAN.sites[s.id].panaches.map(p => [p.date, p.h, nomSat(p), p.debit, p.pm, p.vent, p.dir, p.max, p.surf, p.sat !== 'ghg' ? 'Carbon Mapper' : p.date < '2023' ? 'GHGSat, doi.org/10.5281/zenodo.16641834, CC BY-NC-SA 4.0' : 'GHGSat et SRON, doi.org/10.5281/zenodo.22856924, CC BY 4.0'])]), 'text/csv'); }
 function geoSite(s) {
   const anneau = r => { const t = r.map(p => [p[1], p[0]]); t.push(t[0]); return [t]; };
   telecharger(nomFic(s) + '.geojson', JSON.stringify({type: 'FeatureCollection', features: [{type: 'Feature', properties: {type: 'limite', ...plat(s)}, geometry: {type: 'Polygon', coordinates: anneau(s.limite)}}, ...(pixels || []).map(p => ({type: 'Feature', properties: {type: 'pixel', temperature_sol: p[0]}, geometry: {type: 'Polygon', coordinates: anneau(p.slice(1))}}))]}), 'application/geo+json');
@@ -446,7 +542,7 @@ function telecharger(nom, texte, type) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texte], {type})); a.download = nom; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function plat(s) {
-  const o = {id: s.id, region: s.region, departement: s.dept, commune: s.commune, nom: s.nom, latitude: s.lat, longitude: s.lon, contour_reel: s.contour ? 'oui' : 'non', surface_ha: s.surface, source_contour: s.source || '', jours_feu: s.feux.length, temp_sol: s.lst.site, temp_sol_abords: s.lst.abords, temp_sol_ecart: s.lst.ecart};
+  const o = {id: s.id, region: s.region, departement: s.dept, commune: s.commune, nom: s.nom, latitude: s.lat, longitude: s.lon, contour_reel: s.contour ? 'oui' : 'non', surface_ha: s.surface, source_contour: s.source || '', jours_feu: s.feux.length, feu_max_MW: INDIC.mw.v(s), pm25_modele: INDIC.pm25.v(s) == null ? null : +INDIC.pm25.v(s).toFixed(1), pm10_modele: INDIC.pm10.v(s) == null ? null : +INDIC.pm10.v(s).toFixed(1), temp_sol: s.lst.site, temp_sol_abords: s.lst.abords, temp_sol_ecart: s.lst.ecart};
   Object.keys(GAZ).forEach(g => { const x = s.gaz[g]; if (x) { o[g] = x.s; o[g + '_reference'] = x.r; o[g + '_ecart'] = x.e; o[g + '_net'] = x.net ? 'oui' : 'non'; } });
   return o;
 }
@@ -460,19 +556,19 @@ function geojson() {
 async function demarrer() {
   try { const r = await fetch('data/decharges.json'); if (!r.ok) throw new Error(r.status); D = await r.json(); }
   catch (e) { $('main').innerHTML = '<p class="erreur">Les données n\'ont pas pu être chargées. Rechargez la page.</p>'; return; }
-  try { const r = await fetch('data/panaches.json'); if (r.ok) PAN = await r.json(); } catch (e) { /* bloc masqué */ }
+  try { const r = await fetch('data/panaches.json?v=2'); if (r.ok) PAN = await r.json(); } catch (e) { /* bloc masqué */ }
   // Lu sur la branche main : la mise à jour quotidienne est visible sans attendre la publication du site
   for (const u of ['https://raw.githubusercontent.com/ghostline1313/decharges-senegal/main/data/s5p.json', 'data/s5p.json']) {
     try { const r = await fetch(u); if (r.ok) { S5 = await r.json(); break; } } catch (e) { /* mesures mensuelles à la place */ }
   }
-  Object.keys(GAZ).forEach(g => { if (D.sites.some(s => s.gaz[g])) INDIC[g] = {nom: 'Écart de ' + GAZ[g].nom + (GAZ[g].u ? ' en ' + GAZ[g].u : ''), v: s => s.gaz[g]?.e ?? null, f: v => sg(v, Math.max(1, GAZ[g].d)), pal: PAL_GAZ[g], gaz: true}; });
+  Object.keys(GAZ).forEach(g => { if (D.sites.some(s => s.gaz[g])) INDIC[g] = {nom: 'Écart de ' + GAZ[g].nom + (GAZ[g].u ? ' en ' + GAZ[g].u : ''), v: s => s.gaz[g]?.e ?? null, f: v => sg(v, Math.max(1, GAZ[g].d)), pal: PAL_GAZ[g], gaz: true, u: GAZ[g].u}; });
   $('#periode').textContent = D.sites.length + ' sites suivis par satellite';
   $('#indic').innerHTML = Object.entries(INDIC).map(([k, i]) => `<option value="${k}">${esc(i.nom)}</option>`).join('');
   $('#region').innerHTML = '<option value="">Toutes</option>' + [...new Set(D.sites.map(s => s.region))].sort((a, b) => a.localeCompare(b, 'fr')).map(r => `<option>${esc(r)}</option>`).join('');
   carte = window.L.map('carte', {zoomControl: false, maxZoom: 19}); window.L.control.zoom({position: 'topright', zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer'}).addTo(carte);
   const fond = sat();
   const plan = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(carte);
-  window.L.control.layers({Plan: plan, Satellite: fond}, null, {position: 'topright'}).addTo(carte); window.L.control.scale({imperial: false, position: 'bottomright'}).addTo(carte);
+  window.L.control.layers({Plan: plan, Satellite: fond}, null, {position: 'topright'}).addTo(carte); damier(carte);
   points = window.L.layerGroup().addTo(carte);
   vue(); majListe();
   $('#region').onchange = majListe; $('#indic').onchange = e => { const k = e.target.value; couche = GAZ[k] ? serie = k : 'lst'; majListe(); }; $('#cherche').oninput = majListe;

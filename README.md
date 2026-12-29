@@ -9,7 +9,7 @@ Carte web de 72 décharges du Sénégal : feux, température du sol, gaz et aér
 - La liste des décharges, classée selon l'indicateur choisi, avec filtre par région et recherche.
 - Un clic sur une décharge ouvre son tableau de bord : température du sol découpée sur la limite, gaz mesurés sur la décharge (la référence régionale, entre 15 et 30 km, est dans les exports), jours de feu, particules, température de l'air et pluie.
 - La carte de la décharge suit l'élément choisi : pixels de température du sol, ou moyenne du gaz sélectionné, située entre le mois le plus faible et le plus fort de cette décharge. Un défilement mois par mois colore la décharge selon la valeur mesurée.
-- Le tableau de bord de Mbeubeuss montre les 31 panaches de méthane publiés par Carbon Mapper (EMIT et Tanager-1), avec date, débit et image. Ce bloc suit l'indicateur choisi : pour les autres gaz, et pour le méthane des 71 autres décharges (aucun panache publié au 26 décembre 2026), il affiche les mesures mensuelles Sentinel-5P.
+- Le tableau de bord de Mbeubeuss montre 39 passages GHGSat (2022 à 2024) et les 31 panaches de méthane publiés par Carbon Mapper (EMIT et Tanager-1), avec date, débit, image, courbe des débits et points d'origine de 2022. Couleurs, barre graduée et échelle à damier reprennent la présentation des cartes GHGSat. Ce bloc suit l'indicateur choisi : pour les autres gaz, et pour le méthane des 71 autres décharges (aucun panache publié au 26 décembre 2026), il affiche les mesures mensuelles Sentinel-5P.
 - Chaque polluant a sa propre palette (`PAL_GAZ` dans `app.js`), sur la carte générale et dans le tableau de bord. Les couleurs vont de la plus faible à la plus forte valeur ; ce ne sont pas des seuils sanitaires.
 - Sur la carte générale, une animation montre le NO₂, le CO ou l'indice d'aérosols (Sentinel-5P), ou les poussières et les PM2,5 près du sol (modèle CAMS), jour par jour sur les 30 derniers jours, découpé sur la frontière du Sénégal (Natural Earth, tracé simplifié). Les zones grises n'ont pas de mesure fiable.
 - Les données de chaque site s'exportent en CSV, GeoJSON et PDF ; celles de tous les sites en CSV et GeoJSON.
@@ -20,7 +20,7 @@ Carte web de 72 décharges du Sénégal : feux, température du sol, gaz et aér
 |---|---|
 | `index.html`, `app.js`, `style.css` | L'application, sans étape de compilation |
 | `data/decharges.json` | Sites, moyennes et séries mensuelles |
-| `data/panaches.json`, `data/panaches/` | Panaches de méthane, source Carbon Mapper (https://data.carbonmapper.org), usage non commercial avec mention de la source ; couleurs converties, échelle de 0 à 3 000 ppm·m |
+| `data/panaches.json`, `data/panaches/` | Panaches de méthane en niveaux de gris (0 = pas de mesure, sinon valeur = `base` + (code - 1) × `pas`). `emi*` et `tan*` : Carbon Mapper (https://data.carbonmapper.org), ppm·m, usage non commercial avec mention de la source, valeurs approchées relues sur les images en couleurs. `ghg2022*` : © GHGSat, Dogniaux et al. (https://doi.org/10.5281/zenodo.16641834), ppb, licence CC BY-NC-SA 4.0, conservée pour ces fichiers dérivés. `ghg2023*` et `ghg2024*` : Lama et al., SRON (https://doi.org/10.5281/zenodo.22856924), ppb, licence CC BY 4.0. Fichiers GHGSat reprojetés et réunis par passage avec `outils/panaches_ghgsat.py` |
 | `data/cartes/`, `data/senegal.json` | Cartes quotidiennes de NO₂, CO et aérosols (PNG en niveaux de gris, valeur = base + (code - 1) × pas, voir `index.json`) et frontière du pays |
 | `data/pixels/` | Pixels Landsat de 30 m découpés, un fichier par site |
 | `gee/carte_decharges.js` | Script Earth Engine interactif, un bilan par décharge |
@@ -47,6 +47,7 @@ Les feux affichés dans l'animation (`data/feux.json`) viennent de NASA FIRMS (V
 
 ## Limites
 
+- GHGSat : quand un passage montre deux panaches, débits et incertitudes sont additionnés (sauf si la source donne déjà le total). La direction est calculée de la source au centre de masse du panache. L'équivalent CO₂ annuel suppose un débit constant (PRG à 100 ans de 27, GIEC AR6, méthane non fossile) : c'est un ordre de grandeur.
 - Poussières CAMS : en décembre 2026, le modèle donnait chaque jour dans le Ferlo (vers 15° N, 14,6° O) une moyenne d'environ 1 200 µg/m³, au moins deux fois plus que les zones voisines, alors que l'indice d'aérosols Sentinel-5P y était identique. À considérer comme un défaut probable du modèle ; les PM2,5 en sont aussi affectées.
 - 29 sites ont un contour réel : 25 numérisés sur image haute résolution, Sindia (tracée sur Sentinel-2, 10 m), Thiès Ouest, Dahra et Gamadji Saré (OpenStreetMap). La source de chaque contour est dans `outils/sites.json`. Les 43 autres sont des points GPS représentés par un disque de 150 m, faute de limite nette sur l'image.
 - Un pixel Sentinel-5P mesure environ 5,5 km : les valeurs de gaz incluent le voisinage de la décharge et ne prouvent pas l'origine d'un écart.

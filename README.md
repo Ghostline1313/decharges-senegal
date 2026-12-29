@@ -11,7 +11,7 @@ Carte web de 72 décharges du Sénégal : feux, température du sol, gaz et aér
 - La carte de la décharge suit l'élément choisi : pixels de température du sol, ou moyenne du gaz sélectionné, située entre le mois le plus faible et le plus fort de cette décharge. Un défilement mois par mois colore la décharge selon la valeur mesurée.
 - Le tableau de bord de Mbeubeuss montre les 31 panaches de méthane publiés par Carbon Mapper (EMIT et Tanager-1), avec date, débit et image. Ce bloc suit l'indicateur choisi : pour les autres gaz, et pour le méthane des 71 autres décharges (aucun panache publié au 26 décembre 2026), il affiche les mesures mensuelles Sentinel-5P.
 - Chaque polluant a sa propre palette (`PAL_GAZ` dans `app.js`), sur la carte générale et dans le tableau de bord. Les couleurs vont de la plus faible à la plus forte valeur ; ce ne sont pas des seuils sanitaires.
-- Sur la carte générale, une animation montre le NO₂ jour par jour sur les 30 derniers jours, découpé sur la frontière du Sénégal (Natural Earth, tracé simplifié). Les zones grises n'ont pas de mesure fiable.
+- Sur la carte générale, une animation montre le NO₂, le CO ou l'indice d'aérosols jour par jour sur les 30 derniers jours, découpé sur la frontière du Sénégal (Natural Earth, tracé simplifié). Les zones grises n'ont pas de mesure fiable.
 - Les données de chaque site s'exportent en CSV, GeoJSON et PDF ; celles de tous les sites en CSV et GeoJSON.
 
 ## Contenu du dépôt
@@ -21,7 +21,7 @@ Carte web de 72 décharges du Sénégal : feux, température du sol, gaz et aér
 | `index.html`, `app.js`, `style.css` | L'application, sans étape de compilation |
 | `data/decharges.json` | Sites, moyennes et séries mensuelles |
 | `data/panaches.json`, `data/panaches/` | Panaches de méthane, source Carbon Mapper (https://data.carbonmapper.org), usage non commercial avec mention de la source ; couleurs converties, échelle de 0 à 3 000 ppm·m |
-| `data/cartes/`, `data/senegal.json` | Cartes quotidiennes de NO₂ (PNG en niveaux de gris, valeur = (code - 1) × pas) et frontière du pays |
+| `data/cartes/`, `data/senegal.json` | Cartes quotidiennes de NO₂, CO et aérosols (PNG en niveaux de gris, valeur = base + (code - 1) × pas, voir `index.json`) et frontière du pays |
 | `data/pixels/` | Pixels Landsat de 30 m découpés, un fichier par site |
 | `gee/carte_decharges.js` | Script Earth Engine interactif, un bilan par décharge |
 | `gee/calcul_donnees.js` | Calcul Earth Engine qui produit les données de l'application |

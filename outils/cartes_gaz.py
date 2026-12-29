@@ -1,7 +1,7 @@
 """Cartes quotidiennes de gaz sur le Sénégal, pour l'animation de l'application.
 
 Écrit data/cartes/<GAZ>-<jour>.png (une image par jour) et data/cartes/index.json.
-Chaque PNG est en niveaux de gris : 0 = pas de mesure fiable, sinon valeur = (code - 1) * pas.
+Chaque PNG est en niveaux de gris : 0 = pas de mesure fiable, sinon valeur = base + (code - 1) * pas.
 Les lignes sont régulières en projection Web Mercator, comme la carte. Les jours déjà faits ne sont pas relus.
 """
 import datetime as dt, glob, json, os, shutil, sys, tempfile, urllib.request
@@ -13,18 +13,23 @@ from maj_s5p import API, COLLECTION, GAZ, ICI, JOURS
 
 DOSSIER = os.path.join(ICI, 'cartes')
 OUEST, SUD, EST, NORD = EMPRISE = [-17.7, 12.2, -11.2, 16.8]
-CARTES = {'no2': dict(pas=.5, max=60)}  # max : haut de l'échelle de couleurs, dans l'unité de l'appli
+# base et pas : codage des valeurs ; min et max : échelle de couleurs, dans l'unité de l'appli
+CARTES = {
+    'no2': dict(base=0, pas=.5, min=0, max=60),
+    'co': dict(base=0, pas=.25, min=25, max=50),
+    'aer-ai': dict(base=-3, pas=.03, min=-1, max=2),
+}
 merc = lambda la: np.degrees(np.log(np.tan(np.pi / 4 + np.radians(la) / 2)))
 L = 650
 H = round(L * (merc(NORD) - merc(SUD)) / (EST - OUEST))
 
 
-def dessiner(img, lo, la, val, pas):
+def dessiner(img, lo, la, val, base, pas):
     """Ajoute les pixels satellite (coins lo, la : n x 4) à l'image."""
     d = ImageDraw.Draw(img)
     x = (lo - OUEST) / (EST - OUEST) * L
     y = (merc(NORD) - merc(la)) / (merc(NORD) - merc(SUD)) * H
-    code = np.clip(np.round(val / pas), 0, 254).astype(int) + 1
+    code = np.clip(np.round((val - base) / pas), 0, 254).astype(int) + 1
     for a, b, c in zip(x, y, code): d.polygon(list(zip(a.tolist(), b.tolist())), fill=int(c))
 
 
@@ -49,7 +54,7 @@ def tache(a):
         try:
             import planetary_computer
             img = Image.new('L', (L, H), 0)
-            for _, href in items: dessiner(img, *lire(planetary_computer.sign(href), produit), CARTES[produit]['pas'])
+            for _, href in items: dessiner(img, *lire(planetary_computer.sign(href), produit), CARTES[produit]['base'], CARTES[produit]['pas'])
             if img.getbbox(): img.save(f'{DOSSIER}/{GAZ[produit][0]}-{jour}.png', optimize=True)
             return produit, jour, bool(img.getbbox()), None
         except Exception as e:
@@ -80,8 +85,8 @@ def main():
         index['gaz'][k] = dict(**c, jours=dict(sorted(ok.items())))
         for f in glob.glob(f'{DOSSIER}/{k}-*.png'):
             if os.path.basename(f)[len(k) + 1:-4] not in ok: os.remove(f)
-        print(k, len(ok), 'jours,', rates, 'échecs')
-    if not all(g['jours'] for g in index['gaz'].values()): sys.exit('Aucune carte : index inchangé.')
+        print(k, len(ok), 'jours,', rates, 'échecs au total')
+    if not any(g['jours'] for g in index['gaz'].values()): sys.exit('Aucune carte : index inchangé.')
     json.dump(index, open(chemin, 'w', encoding='utf8'), separators=(',', ':'))
 
 

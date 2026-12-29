@@ -6,3 +6,4 @@ fsspec
 aiohttp
 numpy
 h5py
+pillow

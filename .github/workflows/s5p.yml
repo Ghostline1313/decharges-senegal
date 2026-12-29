@@ -16,8 +16,11 @@ jobs:
         with: {python-version: '3.12'}
       - run: pip install -r outils/requirements-s5p.txt
       - run: python outils/maj_s5p.py
+      - run: python outils/cartes_gaz.py
+        continue-on-error: true
       - run: |
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
           git add data/s5p.json
+          if [ -d data/cartes ]; then git add -A data/cartes; fi
           git diff --cached --quiet || (git commit -m "Mesures Sentinel-5P du jour" && git pull --rebase && git push)

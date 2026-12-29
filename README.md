@@ -1,4 +1,4 @@
-# Décharges du Sénégal
+# SGED
 
 Carte web de 72 décharges du Sénégal : feux, température du sol, gaz et aérosols mesurés par satellite de janvier 2025 à décembre 2026.
 

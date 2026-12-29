@@ -110,7 +110,7 @@ async function ouvrirAnim() {
     const el = $('#anim'); el.hidden = false;
     el.innerHTML = `<div class="titre-g"><select id="an-gaz" aria-label="Paramètre affiché">${[['Mesuré par satellite', false], ['Calculé par un modèle', true]].map(([t, m]) => { const G = choix.filter(g => !!ANIM[g].modele === m); return G.length ? `<optgroup label="${t}">${G.map(g => `<option value="${g}">${esc(infoAnim(g).nom)}</option>`).join('')}</optgroup>` : ''; }).join('')}</select><button type="button" id="an-x">Fermer</button></div>
       <div id="an-jour"></div>
-      <div class="an-cmd"><button type="button" id="an-lire"></button><input type="range" id="an-pos" min="0" aria-label="Jour affiché"><select id="an-v" aria-label="Vitesse">${Object.keys(VITESSES).map(v => `<option${v === 'normale' ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
+      <div class="an-cmd"><button type="button" id="an-lire"></button><input type="range" id="an-pos" min="0" aria-label="Jour affiché"><select id="an-v" aria-label="Vitesse">${Object.keys(VITESSES).map(v => `<option${v === 'lente' ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
       <div id="an-leg"></div><span id="an-note"></span>`;
     $('#an-x').onclick = fermerAnim; $('#an-lire').onclick = () => anim.minuteur ? pauseAnim() : lireAnim();
     $('#an-pos').oninput = x => { pauseAnim(); imageAnim(+x.target.value); }; $('#an-v').onchange = lireAnim; $('#an-gaz').onchange = x => gazAnim(x.target.value);

@@ -138,3 +138,4 @@ details{margin-top:0}summary{cursor:pointer;font-weight:600}
 .an-cmd button{cursor:pointer;min-width:78px}
 #anim .titre-g{flex-wrap:nowrap}#anim .titre-g select{flex:1;min-width:0;font-weight:600}
 @media screen and (max-width:900px){#anim{left:8px;right:8px;bottom:26px;width:auto}#anim>span{display:none}}
+.an-tr{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px}.an-tr input{flex:1;min-width:0;accent-color:var(--v)}.an-tr output{min-width:40px;text-align:right}

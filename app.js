@@ -104,16 +104,18 @@ async function ouvrirAnim() {
     sen.forEach(p => p.forEach(r => { r.forEach(([la, lo], i) => k[i ? 'lineTo' : 'moveTo']((lo - o) / (e - o) * W, (mercY(no) - mercY(la)) / (mercY(no) - mercY(su)) * H)); k.closePath(); }));
     k.clip('evenodd'); k.imageSmoothingEnabled = false;
     if (!carte.getPane('gaz')) carte.createPane('gaz').style.cssText += ';z-index:350;pointer-events:none';
-    const calques = window.L.layerGroup([window.L.svgOverlay(toile, [[su, o], [no, e]], {pane: 'gaz'}), window.L.polygon(sen, {pane: 'gaz', color: '#1b241c', weight: 1.5, fill: false, interactive: false})]).addTo(carte);
+    const voile = window.L.svgOverlay(toile, [[su, o], [no, e]], {pane: 'gaz'});
+    const calques = window.L.layerGroup([voile, window.L.polygon(sen, {pane: 'gaz', color: '#1b241c', weight: 1.5, fill: false, interactive: false})]).addTo(carte);
     anim = {ix, gaz, feux, points: window.L.layerGroup().addTo(calques), rendu: window.L.canvas({padding: .3, pane: 'gaz'}), images, cache: {[gaz]: images}, toile: k, W, H, calques, i: 0, minuteur: null, demande: 0};
     $('#legende').hidden = true; b.hidden = true;
     const el = $('#anim'); el.hidden = false;
     el.innerHTML = `<div class="titre-g"><select id="an-gaz" aria-label="Paramètre affiché">${[['Mesuré par satellite', false], ['Calculé par un modèle', true]].map(([t, m]) => { const G = choix.filter(g => !!ANIM[g].modele === m); return G.length ? `<optgroup label="${t}">${G.map(g => `<option value="${g}">${esc(infoAnim(g).nom)}</option>`).join('')}</optgroup>` : ''; }).join('')}</select><button type="button" id="an-x">Fermer</button></div>
       <div id="an-jour"></div>
       <div class="an-cmd"><button type="button" id="an-lire"></button><input type="range" id="an-pos" min="0" aria-label="Jour affiché"><select id="an-v" aria-label="Vitesse">${Object.keys(VITESSES).map(v => `<option${v === 'lente' ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
-      <div id="an-leg"></div><span id="an-note"></span>`;
+      <div id="an-leg"></div><label class="an-tr">Transparence<input type="range" id="an-tr" min="0" max="100" step="5" value="0"><output id="an-trv">0 %</output></label><span id="an-note"></span>`;
     $('#an-x').onclick = fermerAnim; $('#an-lire').onclick = () => anim.minuteur ? pauseAnim() : lireAnim();
     $('#an-pos').oninput = x => { pauseAnim(); imageAnim(+x.target.value); }; $('#an-v').onchange = lireAnim; $('#an-gaz').onchange = x => gazAnim(x.target.value);
+    $('#an-tr').oninput = x => { voile.setOpacity(1 - x.target.value / 100); $('#an-trv').textContent = x.target.value + ' %'; };
     discrets(); cadreAnim(); imageAnim(0); carte.options.zoomSnap = .1;
     const etroit = innerWidth <= 900;
     carte.fitBounds([[12.3, -17.55], [16.7, -11.35]], {paddingTopLeft: [etroit ? 8 : 312, 12], paddingBottomRight: [etroit ? 8 : 56, etroit ? el.offsetHeight + 32 : 12], animate: false});

@@ -11,7 +11,7 @@ Carte web de 72 décharges du Sénégal : feux, température du sol, gaz et aér
 - La carte de la décharge suit l'élément choisi : pixels de température du sol, ou moyenne du gaz sélectionné, située entre le mois le plus faible et le plus fort de cette décharge. Un défilement mois par mois colore la décharge selon la valeur mesurée.
 - Le tableau de bord de Mbeubeuss montre les 31 panaches de méthane publiés par Carbon Mapper (EMIT et Tanager-1), avec date, débit et image. Ce bloc suit l'indicateur choisi : pour les autres gaz, et pour le méthane des 71 autres décharges (aucun panache publié au 26 décembre 2026), il affiche les mesures mensuelles Sentinel-5P.
 - Chaque polluant a sa propre palette (`PAL_GAZ` dans `app.js`), sur la carte générale et dans le tableau de bord. Les couleurs vont de la plus faible à la plus forte valeur ; ce ne sont pas des seuils sanitaires.
-- Sur la carte générale, une animation montre le NO₂, le CO ou l'indice d'aérosols jour par jour sur les 30 derniers jours, découpé sur la frontière du Sénégal (Natural Earth, tracé simplifié). Les zones grises n'ont pas de mesure fiable.
+- Sur la carte générale, une animation montre le NO₂, le CO ou l'indice d'aérosols (Sentinel-5P), ou les poussières et les PM2,5 près du sol (modèle CAMS), jour par jour sur les 30 derniers jours, découpé sur la frontière du Sénégal (Natural Earth, tracé simplifié). Les zones grises n'ont pas de mesure fiable.
 - Les données de chaque site s'exportent en CSV, GeoJSON et PDF ; celles de tous les sites en CSV et GeoJSON.
 
 ## Contenu du dépôt
@@ -38,6 +38,8 @@ Le calcul complet consomme une part importante du quota mensuel gratuit d'Earth 
 Essai en local : `python -m http.server`, puis http://localhost:8000.
 
 Les passages récents des gaz autres que le méthane (`data/s5p.json`) viennent de Microsoft Planetary Computer. `outils/maj_s5p.py` les calcule, `outils/cartes_gaz.py` dessine les cartes de l'animation, et `.github/workflows/s5p.yml` le lance chaque jour.
+
+Les poussières et les PM2,5 de l'animation (`data/cartes/modele.json`) sont des moyennes journalières du modèle mondial CAMS, maille de 0,4°, lues par `outils/cartes_cams.py` sur l'API gratuite d'Open-Meteo (usage non commercial, licence CC BY 4.0).
 
 Les feux affichés dans l'animation (`data/feux.json`) viennent de NASA FIRMS (VIIRS sur Suomi NPP, NOAA-20 et NOAA-21, détections de faible confiance exclues). `outils/feux.py` les lit chaque jour. Avec une clé gratuite (https://firms.modaps.eosdis.nasa.gov/api/map_key/) enregistrée dans le secret GitHub `FIRMS_KEY`, il remonte sur 30 jours ; sans clé, il part des 7 derniers jours et accumule. Les jours de feu de chaque décharge restent ceux du calcul Earth Engine.
 

@@ -19,6 +19,9 @@ jobs:
       - run: python outils/cartes_gaz.py
         continue-on-error: true
         timeout-minutes: 40
+      - run: python outils/cartes_cams.py
+        continue-on-error: true
+        timeout-minutes: 15
       - run: python outils/feux.py
         continue-on-error: true
         timeout-minutes: 15

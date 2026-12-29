@@ -65,12 +65,15 @@ function majListe() {
   legende(ind.nom, ind.pal, ind.gaz ? ['≤ ' + ind.f(b[0]), '≥ ' + ind.f(b[1])] : b.map(ind.f), ind.seq ? 'Échelle resserrée vers les fortes valeurs' : 'Écart par rapport au voisinage');
 }
 /* ---------- Animation des gaz : une image par jour, découpée sur le Sénégal (outils/cartes_gaz.py) ---------- */
-const VITESSES = {lente: 1400, normale: 800, rapide: 350}, TITRE_ANIM = '▶ Animation des gaz, jour par jour';
+const VITESSES = {lente: 1400, normale: 800, rapide: 350}, TITRE_ANIM = '▶ Animation de l\'air, jour par jour';
 const ANIM = {
   NO2: {pal: ['#ffffcc', '#fed976', '#fd8d3c', '#e31a1c', '#800026'], note: ''},
   CO: {pal: ['#eff3ff', '#bdd7e7', '#6baed6', '#2171b5', '#08306b'], note: ''},
-  AER: {pal: ['#fff7f3', '#fcc5c0', '#f768a1', '#ae017e', '#49006a'], note: 'Une valeur élevée signale des poussières ou des fumées dans l\'air. '}
+  AER: {pal: ['#fff7f3', '#fcc5c0', '#f768a1', '#ae017e', '#49006a'], note: 'Une valeur élevée signale des poussières ou des fumées dans l\'air. '},
+  POUS: {nom: 'Poussières près du sol', u: 'µg/m³', modele: true, pal: ['#fffbeb', '#fde68a', '#d9a441', '#8f5a1c', '#3f220a'], note: 'Poussière minérale, surtout du Sahara. '},
+  PM25: {nom: 'Particules fines (PM2,5)', u: 'µg/m³', modele: true, pal: ['#f0fdfa', '#99e2d8', '#2ba6a0', '#0f6b74', '#062f3a'], note: 'Toutes origines : fumées, trafic et une partie des poussières. '}
 };
+const infoAnim = g => ({...GAZ[g], ...ANIM[g]});
 let anim = null;
 const mercY = la => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360));
 function discrets() { if (anim) points.eachLayer(p => p.setStyle({fillColor: '#fff', color: '#1b241c'}).setRadius(4)); }
@@ -93,6 +96,7 @@ async function ouvrirAnim() {
   try {
     const lis = async u => { const r = await fetch(u, {cache: 'no-cache'}); if (!r.ok) throw new Error(r.status); return r.json(); };
     const [ix, sen] = await Promise.all([lis('data/cartes/index.json'), lis('data/senegal.json')]);
+    await lis('data/cartes/modele.json').then(m => Object.assign(ix.gaz, m.gaz), () => null);
     const feux = await lis('data/feux.json').then(x => x.jours, () => null);
     const choix = Object.keys(ANIM).filter(g => ix.gaz[g] && Object.keys(ix.gaz[g].jours).length), gaz = choix[0], images = await imagesGaz(ix, gaz), [o, su, e, no] = ix.emprise;
     const F = 3, toile = document.createElement('canvas'), W = toile.width = images[0].c.width * F, H = toile.height = images[0].c.height * F, k = toile.getContext('2d');
@@ -104,7 +108,7 @@ async function ouvrirAnim() {
     anim = {ix, gaz, feux, points: window.L.layerGroup().addTo(calques), rendu: window.L.canvas({padding: .3, pane: 'gaz'}), images, cache: {[gaz]: images}, toile: k, W, H, calques, i: 0, minuteur: null, demande: 0};
     $('#legende').hidden = true; b.hidden = true;
     const el = $('#anim'); el.hidden = false;
-    el.innerHTML = `<div class="titre-g"><select id="an-gaz" aria-label="Gaz affiché">${choix.map(g => `<option value="${g}">${esc(GAZ[g].nom)}</option>`).join('')}</select><button type="button" id="an-x">Fermer</button></div>
+    el.innerHTML = `<div class="titre-g"><select id="an-gaz" aria-label="Paramètre affiché">${[['Mesuré par satellite', false], ['Calculé par un modèle', true]].map(([t, m]) => { const G = choix.filter(g => !!ANIM[g].modele === m); return G.length ? `<optgroup label="${t}">${G.map(g => `<option value="${g}">${esc(infoAnim(g).nom)}</option>`).join('')}</optgroup>` : ''; }).join('')}</select><button type="button" id="an-x">Fermer</button></div>
       <div id="an-jour"></div>
       <div class="an-cmd"><button type="button" id="an-lire"></button><input type="range" id="an-pos" min="0" aria-label="Jour affiché"><select id="an-v" aria-label="Vitesse">${Object.keys(VITESSES).map(v => `<option${v === 'normale' ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
       <div id="an-leg"></div>${feux ? '<label class="an-feux"><input type="checkbox" id="an-feux" checked><i></i><span id="an-nf"></span></label>' : ''}<span id="an-note"></span>`;
@@ -119,10 +123,10 @@ async function ouvrirAnim() {
   b.disabled = false; if (b.textContent === 'Chargement…') b.textContent = TITRE_ANIM;
 }
 function cadreAnim() {
-  const g = anim.ix.gaz[anim.gaz], u = GAZ[anim.gaz].u, n = v => String(v).replace('-', '−');
+  const g = anim.ix.gaz[anim.gaz], u = infoAnim(anim.gaz).u, n = v => String(v).replace('-', '−');
   $('#an-pos').max = anim.images.length - 1;
   $('#an-leg').innerHTML = echelle('', ANIM[anim.gaz].pal, [g.min ? `${n(g.min)} et moins` : '0', `${n(g.max)}${u ? ' ' + u : ''} et plus`], '');
-  $('#an-note').textContent = ANIM[anim.gaz].note + 'Gris : pas de mesure fiable (nuages surtout). Pixel d\'environ 5,5 km : la carte montre l\'air de la zone, pas celui d\'une décharge seule. Source : Copernicus Sentinel-5P, via Microsoft Planetary Computer.' + (anim.feux ? ' Feux : NASA FIRMS, VIIRS (375 m) ; un même feu peut compter plusieurs fois, et une source de chaleur n\'est pas toujours un feu de brousse.' : '');
+  $('#an-note').textContent = ANIM[anim.gaz].note + (ANIM[anim.gaz].modele ? 'Moyenne du jour calculée par le modèle CAMS, pas une mesure : chaque case fait environ 45 km. Source : Copernicus Atmosphere Monitoring Service, via Open-Meteo.' : 'Gris : pas de mesure fiable (nuages surtout). Pixel d\'environ 5,5 km : la carte montre l\'air de la zone, pas celui d\'une décharge seule. Source : Copernicus Sentinel-5P, via Microsoft Planetary Computer.') + (anim.feux ? ' Feux : NASA FIRMS, VIIRS (375 m) ; un même feu peut compter plusieurs fois, et une source de chaleur n\'est pas toujours un feu de brousse.' : '');
 }
 /* Feux du jour affiché, au-dessus du gaz */
 function feuxAnim() {
@@ -136,7 +140,7 @@ async function gazAnim(gaz) {
   const A = anim, n = ++A.demande, jour = () => A.images[A.i].j;
   if (!A.cache[gaz]) {
     $('#an-jour').textContent = 'Chargement…'; const lisait = A.minuteur; pauseAnim();
-    try { A.cache[gaz] = await imagesGaz(A.ix, gaz); } catch (x) { if (anim === A && n === A.demande) { $('#an-gaz').value = A.gaz; imageAnim(A.i); $('#an-note').textContent = 'Ce gaz n\'a pas pu être chargé. Réessayez.'; } return; }
+    try { A.cache[gaz] = await imagesGaz(A.ix, gaz); } catch (x) { if (anim === A && n === A.demande) { $('#an-gaz').value = A.gaz; imageAnim(A.i); $('#an-note').textContent = 'Cette carte n\'a pas pu être chargé. Réessayez.'; } return; }
     if (anim !== A || n !== A.demande) return; if (lisait) lireAnim();
   }
   const t = Date.parse(jour()), M = A.cache[gaz]; let i = 0;

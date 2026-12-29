@@ -468,9 +468,9 @@ async function demarrer() {
   $('#indic').innerHTML = Object.entries(INDIC).map(([k, i]) => `<option value="${k}">${esc(i.nom)}</option>`).join('');
   $('#region').innerHTML = '<option value="">Toutes</option>' + [...new Set(D.sites.map(s => s.region))].sort((a, b) => a.localeCompare(b, 'fr')).map(r => `<option>${esc(r)}</option>`).join('');
   carte = window.L.map('carte', {zoomControl: false, maxZoom: 19}); window.L.control.zoom({position: 'topright', zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer'}).addTo(carte);
-  const fond = sat().addTo(carte);
-  const plan = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'});
-  window.L.control.layers({Satellite: fond, Plan: plan}, null, {position: 'topright'}).addTo(carte); window.L.control.scale({imperial: false, position: 'bottomright'}).addTo(carte);
+  const fond = sat();
+  const plan = window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap'}).addTo(carte);
+  window.L.control.layers({Plan: plan, Satellite: fond}, null, {position: 'topright'}).addTo(carte); window.L.control.scale({imperial: false, position: 'bottomright'}).addTo(carte);
   points = window.L.layerGroup().addTo(carte);
   vue(); majListe();
   $('#region').onchange = majListe; $('#indic').onchange = e => { const k = e.target.value; couche = GAZ[k] ? serie = k : 'lst'; majListe(); }; $('#cherche').oninput = majListe;

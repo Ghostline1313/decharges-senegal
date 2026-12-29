@@ -138,4 +138,3 @@ details{margin-top:0}summary{cursor:pointer;font-weight:600}
 .an-cmd button{cursor:pointer;min-width:78px}
 #anim .titre-g{flex-wrap:nowrap}#anim .titre-g select{flex:1;min-width:0;font-weight:600}
 @media screen and (max-width:900px){#anim{left:8px;right:8px;bottom:26px;width:auto}#anim>span{display:none}}
-.an-feux{display:flex;align-items:center;gap:7px;margin:6px 0;font-size:13.5px;font-weight:600;cursor:pointer}.an-feux input{margin:0;accent-color:var(--v)}.an-feux i{width:9px;height:9px;border-radius:50%;background:#000;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px #8a9484}

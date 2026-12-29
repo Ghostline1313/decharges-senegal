@@ -122,13 +122,13 @@ function cadreAnim() {
   const g = anim.ix.gaz[anim.gaz], u = GAZ[anim.gaz].u, n = v => String(v).replace('-', '−');
   $('#an-pos').max = anim.images.length - 1;
   $('#an-leg').innerHTML = echelle('', ANIM[anim.gaz].pal, [g.min ? `${n(g.min)} et moins` : '0', `${n(g.max)}${u ? ' ' + u : ''} et plus`], '');
-  $('#an-note').textContent = ANIM[anim.gaz].note + 'Gris : pas de mesure fiable (nuages surtout). Pixel d\'environ 5,5 km : la carte montre l\'air de la zone, pas celui d\'une décharge seule. Source : Copernicus Sentinel-5P, via Microsoft Planetary Computer.' + (anim.feux ? ' Feux : NASA FIRMS, VIIRS (375 m) ; un point est une source de chaleur, pas toujours un feu de brousse.' : '');
+  $('#an-note').textContent = ANIM[anim.gaz].note + 'Gris : pas de mesure fiable (nuages surtout). Pixel d\'environ 5,5 km : la carte montre l\'air de la zone, pas celui d\'une décharge seule. Source : Copernicus Sentinel-5P, via Microsoft Planetary Computer.' + (anim.feux ? ' Feux : NASA FIRMS, VIIRS (375 m) ; un même feu peut compter plusieurs fois, et une source de chaleur n\'est pas toujours un feu de brousse.' : '');
 }
 /* Feux du jour affiché, au-dessus du gaz */
 function feuxAnim() {
   if (!anim.feux) return; anim.points.clearLayers();
   const F = anim.feux[anim.images[anim.i].j];
-  $('#an-nf').textContent = F ? `Feux détectés ce jour : ${nf(F.length, 0)}` : 'Feux : pas de données ce jour';
+  $('#an-nf').textContent = F ? `Détections de feu ce jour : ${nf(F.length, 0)}` : 'Feux : pas de données ce jour';
   if (F && $('#an-feux').checked) F.forEach(f => window.L.circleMarker([f[0], f[1]], {renderer: anim.rendu, pane: 'gaz', radius: 2.2, weight: .7, color: '#fff', fillColor: '#000', fillOpacity: 1, interactive: false}).addTo(anim.points));
 }
 /* Change de gaz en gardant le même jour, ou le plus proche disponible */

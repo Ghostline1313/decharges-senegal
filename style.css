@@ -126,3 +126,14 @@ details{margin-top:0}summary{cursor:pointer;font-weight:600}
 @media screen and (max-width:900px){.pan,.pan-cles{grid-template-columns:1fr}#carte-pan{height:340px}.pan-l{max-height:360px}.pan-l td{white-space:normal}}
 @media print{.pan-l{max-height:none}}
 .teinte{display:inline-block;width:34px;height:14px;border:1px solid #8a9484;border-radius:3px;vertical-align:middle}
+
+/* Animation du NO2 sur la carte générale */
+#b-anim{position:absolute;left:12px;top:12px;z-index:500;background:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer;box-shadow:0 1px 6px #0004}
+#b-anim:hover{background:var(--vl)}
+#anim{position:absolute;left:12px;bottom:26px;z-index:1001;width:290px;background:#fff;border-radius:10px;padding:10px 12px;font-size:12.5px;box-shadow:0 1px 6px #0004}
+#an-jour{font-size:21px;font-weight:700;margin:2px 0 6px}
+.an-cmd{display:flex;gap:8px;align-items:center}
+.an-cmd input{flex:1;min-width:0;accent-color:var(--v)}
+.an-cmd button,.an-cmd select{border:1px solid #b9c5ad;background:#fff;border-radius:8px;padding:5px 8px;font-size:13px}
+.an-cmd button{cursor:pointer;min-width:78px}
+@media screen and (max-width:900px){#anim{left:8px;right:8px;bottom:26px;width:auto}#anim>span{display:none}}

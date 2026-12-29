@@ -7,7 +7,7 @@
 <meta name="description" content="Feux, température du sol et gaz mesurés par satellite sur 72 décharges du Sénégal.">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <header>
@@ -28,12 +28,12 @@
     <p id="compte" aria-live="polite"></p>
     <ol id="sites"></ol>
   </aside>
-  <section id="carte-zone"><div id="carte"></div><div id="legende"></div></section>
+  <section id="carte-zone"><div id="carte"></div><div id="legende"></div><button id="b-anim" type="button"></button><div id="anim" hidden></div></section>
 </main>
 <dialog id="fiche" aria-labelledby="titre"></dialog>
 <div id="bulle" role="status" hidden></div>
 <noscript>Cette application a besoin de JavaScript.</noscript>
 <script src="vendor/leaflet.js"></script>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

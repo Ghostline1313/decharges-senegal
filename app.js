@@ -61,7 +61,65 @@ function majListe() {
     const v = ind.v(s);
     L_point(s, v == null ? '#999' : couleur(ind.pal, position(ind, v, b)), v == null ? 'n.d.' : ind.f(v));
   });
+  discrets();
   legende(ind.nom, ind.pal, ind.gaz ? ['≤ ' + ind.f(b[0]), '≥ ' + ind.f(b[1])] : b.map(ind.f), ind.seq ? 'Échelle resserrée vers les fortes valeurs' : 'Écart par rapport au voisinage');
+}
+/* ---------- Animation du NO2 : une image par jour, découpée sur le Sénégal (outils/cartes_gaz.py) ---------- */
+const PAL_ANIM = ['#ffffcc', '#fed976', '#fd8d3c', '#e31a1c', '#800026'], VITESSES = {lente: 1400, normale: 800, rapide: 350};
+let anim = null;
+const mercY = la => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360));
+function discrets() { if (anim) points.eachLayer(p => p.setStyle({fillColor: '#fff', color: '#1b241c'}).setRadius(4)); }
+async function ouvrirAnim() {
+  const b = $('#b-anim'); if (anim || b.disabled) return; b.disabled = true; b.textContent = 'Chargement…';
+  try {
+    const lis = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); };
+    const [ix, sen] = await Promise.all([lis('data/cartes/index.json'), lis('data/senegal.json')]);
+    const g = ix.gaz.NO2, [o, su, e, no] = ix.emprise, pal = Array.from({length: 256}, (_, c) => couleur(PAL_ANIM, (c - 1) * g.pas / g.max).match(/\d+/g).map(Number));
+    const images = (await Promise.all(Object.keys(g.jours).map(async j => {
+      const im = new Image(); im.src = `data/cartes/NO2-${j}.png?v=${g.jours[j]}`;
+      try { await im.decode(); } catch (x) { return null; }
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const k = c.getContext('2d', {willReadFrequently: true}); k.drawImage(im, 0, 0);
+      const d = k.getImageData(0, 0, c.width, c.height), p = d.data;
+      for (let i = 0; i < p.length; i += 4) { const v = p[i]; if (v) [p[i], p[i + 1], p[i + 2]] = pal[v]; else p[i + 3] = 0; }
+      k.putImageData(d, 0, 0); return {j, c};
+    }))).filter(Boolean);
+    if (!images.length) throw new Error('aucune image');
+    const F = 3, toile = document.createElement('canvas'), W = toile.width = images[0].c.width * F, H = toile.height = images[0].c.height * F, k = toile.getContext('2d');
+    k.beginPath();
+    sen.forEach(p => p.forEach(r => { r.forEach(([la, lo], i) => k[i ? 'lineTo' : 'moveTo']((lo - o) / (e - o) * W, (mercY(no) - mercY(la)) / (mercY(no) - mercY(su)) * H)); k.closePath(); }));
+    k.clip('evenodd'); k.imageSmoothingEnabled = false;
+    if (!carte.getPane('gaz')) carte.createPane('gaz').style.cssText += ';z-index:350;pointer-events:none';
+    const calques = window.L.layerGroup([window.L.svgOverlay(toile, [[su, o], [no, e]], {pane: 'gaz'}), window.L.polygon(sen, {pane: 'gaz', color: '#1b241c', weight: 1.5, fill: false, interactive: false})]).addTo(carte);
+    anim = {images, toile: k, W, H, calques, i: 0, minuteur: null};
+    $('#legende').hidden = true; b.hidden = true;
+    const el = $('#anim'); el.hidden = false;
+    el.innerHTML = `<div class="titre-g"><b>NO₂ au-dessus du Sénégal</b><button type="button" id="an-x">Fermer</button></div>
+      <div id="an-jour"></div>
+      <div class="an-cmd"><button type="button" id="an-lire"></button><input type="range" id="an-pos" min="0" max="${images.length - 1}" aria-label="Jour affiché"><select id="an-v" aria-label="Vitesse">${Object.keys(VITESSES).map(v => `<option${v === 'normale' ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
+      ${echelle('', PAL_ANIM, ['0', `${g.max} µmol/m² et plus`], '')}
+      <span>Gris : pas de mesure fiable (nuages surtout). Pixel d'environ 5,5 km : la carte montre l'air de la zone, pas celui d'une décharge seule. Source : Copernicus Sentinel-5P, via Microsoft Planetary Computer.</span>`;
+    $('#an-x').onclick = fermerAnim; $('#an-lire').onclick = () => anim.minuteur ? pauseAnim() : lireAnim();
+    $('#an-pos').oninput = x => { pauseAnim(); imageAnim(+x.target.value); }; $('#an-v').onchange = lireAnim;
+    discrets(); imageAnim(0); carte.options.zoomSnap = .1;
+    const etroit = innerWidth <= 900;
+    carte.fitBounds([[12.3, -17.55], [16.7, -11.35]], {paddingTopLeft: [etroit ? 8 : 312, 12], paddingBottomRight: [etroit ? 8 : 56, etroit ? el.offsetHeight + 32 : 12], animate: false});
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) pauseAnim(); else lireAnim();
+  } catch (x) { bulleAnim(); }
+  b.disabled = false; if (b.textContent === 'Chargement…') b.textContent = TITRE_ANIM;
+}
+const TITRE_ANIM = '▶ Animation du NO₂, jour par jour';
+function bulleAnim() { const b = $('#b-anim'); b.textContent = 'Animation indisponible, réessayer'; }
+function imageAnim(i) {
+  const {images: M, toile: k, W, H} = anim; anim.i = i = (i + M.length) % M.length;
+  k.fillStyle = '#b4b4b4'; k.fillRect(0, 0, W, H); k.drawImage(M[i].c, 0, 0, W, H);
+  $('#an-jour').textContent = dateFr(M[i].j); $('#an-pos').value = i; $('#an-pos').setAttribute('aria-valuetext', dateFr(M[i].j));
+}
+function lireAnim() { clearInterval(anim.minuteur); anim.minuteur = setInterval(() => imageAnim(anim.i + 1), VITESSES[$('#an-v').value]); $('#an-lire').textContent = '❚❚ Pause'; }
+function pauseAnim() { clearInterval(anim.minuteur); anim.minuteur = null; $('#an-lire').textContent = '▶ Lire'; }
+function fermerAnim() {
+  if (!anim) return; clearInterval(anim.minuteur); anim.calques.remove(); anim = null; carte.options.zoomSnap = 1;
+  $('#anim').hidden = true; $('#anim').innerHTML = ''; $('#legende').hidden = false; $('#b-anim').hidden = false; majListe(); vue(); $('#b-anim').focus();
 }
 function L_point(s, c, txt) {
   window.L.circleMarker([s.lat, s.lon], {radius: 9, color: sombre(c) ? '#fff' : '#1b241c', weight: 1.5, fillColor: c, fillOpacity: .95})
@@ -85,6 +143,7 @@ function apresFermeture() {
 }
 function ouvrir(id) {
   const s = D.sites.find(x => x.id === id); if (!s) return;
+  if (anim) pauseAnim();
   if (mini) { mini.remove(); mini = null; } oterP();
   courant = id; pixels = null; const n = ++demande, f = $('#fiche'); history.replaceState(null, '', '#' + id);
   if (!s.gaz[serie]) serie = Object.keys(s.gaz)[0];
@@ -355,6 +414,7 @@ async function demarrer() {
   vue(); majListe();
   $('#region').onchange = majListe; $('#indic').onchange = e => { const k = e.target.value; couche = GAZ[k] ? serie = k : 'lst'; majListe(); }; $('#cherche').oninput = majListe;
   $('#sites').onclick = e => { const b = e.target.closest('button'); if (b) ouvrir(+b.dataset.id); };
+  $('#b-anim').textContent = TITRE_ANIM; $('#b-anim').onclick = ouvrirAnim;
   $('#b-csv').onclick = csv; $('#b-geo').onclick = geojson;
   $('#fiche').addEventListener('close', apresFermeture);
   $('#fiche').addEventListener('click', e => { if (e.target === $('#fiche')) fermer(); });

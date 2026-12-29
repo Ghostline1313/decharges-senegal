@@ -4,10 +4,10 @@
 Chaque PNG est en niveaux de gris : 0 = pas de mesure fiable, sinon valeur = (code - 1) * pas.
 Les lignes sont régulières en projection Web Mercator, comme la carte. Les jours déjà faits ne sont pas relus.
 """
-import datetime as dt, glob, json, os, sys
+import datetime as dt, glob, json, os, shutil, sys, tempfile, urllib.request
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
-import fsspec, numpy as np, xarray as xr
+import numpy as np, xarray as xr
 from PIL import Image, ImageDraw
 from maj_s5p import API, COLLECTION, GAZ, ICI, JOURS
 
@@ -30,7 +30,10 @@ def dessiner(img, lo, la, val, pas):
 
 def lire(source, produit):
     _, noms, facteur, qmin, _ = GAZ[produit]
-    with fsspec.open(source).open() as f:
+    # Copie locale temporaire : la lecture à distance restait parfois bloquée
+    with tempfile.TemporaryDirectory() as t:
+        f = t + '/s5p.nc'
+        with urllib.request.urlopen(source, timeout=120) as r, open(f, 'wb') as g: shutil.copyfileobj(r, g)
         with xr.open_dataset(f, group='PRODUCT', engine='h5netcdf', decode_times=False) as ds:
             nom = next(n for n in noms if n in ds)
             lat, lon, qa, val = (ds[k].values[0] for k in ('latitude', 'longitude', 'qa_value', nom))

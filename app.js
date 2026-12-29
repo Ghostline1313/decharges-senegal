@@ -70,8 +70,8 @@ const ANIM = {
   NO2: {pal: ['#ffffcc', '#fed976', '#fd8d3c', '#e31a1c', '#800026'], note: ''},
   CO: {pal: ['#eff3ff', '#bdd7e7', '#6baed6', '#2171b5', '#08306b'], note: ''},
   AER: {pal: ['#fff7f3', '#fcc5c0', '#f768a1', '#ae017e', '#49006a'], note: 'Une valeur élevée signale des poussières ou des fumées dans l\'air. '},
-  POUS: {nom: 'Poussières près du sol', u: 'µg/m³', modele: true, pal: ['#fffbeb', '#fde68a', '#d9a441', '#8f5a1c', '#3f220a'], note: 'Poussière minérale, surtout du Sahara. '},
-  PM25: {nom: 'Particules fines (PM2,5)', u: 'µg/m³', modele: true, pal: ['#f0fdfa', '#99e2d8', '#2ba6a0', '#0f6b74', '#062f3a'], note: 'Toutes origines : fumées, trafic et une partie des poussières. '}
+  POUS: {nom: 'Poussières près du sol', u: 'µg/m³', modele: true, pal: ['#fffbeb', '#fde68a', '#d9a441', '#8f5a1c', '#3f220a'], note: 'Poussière minérale soulevée par le vent. Attention : la tache très foncée du Ferlo (centre) vient du modèle, le satellite ne la confirme pas. '},
+  PM25: {nom: 'Particules fines (PM2,5)', u: 'µg/m³', modele: true, pal: ['#f0fdfa', '#99e2d8', '#2ba6a0', '#0f6b74', '#062f3a'], note: 'Toutes origines : poussières surtout, fumées, trafic. Attention : la tache très foncée du Ferlo (centre) vient du modèle, le satellite ne la confirme pas. '}
 };
 const infoAnim = g => ({...GAZ[g], ...ANIM[g]});
 let anim = null;

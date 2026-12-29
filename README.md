@@ -45,6 +45,7 @@ Les feux affichés dans l'animation (`data/feux.json`) viennent de NASA FIRMS (V
 
 ## Limites
 
+- Poussières CAMS : en décembre 2026, le modèle donnait chaque jour dans le Ferlo (vers 15° N, 14,6° O) une moyenne d'environ 1 200 µg/m³, au moins deux fois plus que les zones voisines, alors que l'indice d'aérosols Sentinel-5P y était identique. À considérer comme un défaut probable du modèle ; les PM2,5 en sont aussi affectées.
 - 29 sites ont un contour réel : 25 numérisés sur image haute résolution, Sindia (tracée sur Sentinel-2, 10 m), Thiès Ouest, Dahra et Gamadji Saré (OpenStreetMap). La source de chaque contour est dans `outils/sites.json`. Les 43 autres sont des points GPS représentés par un disque de 150 m, faute de limite nette sur l'image.
 - Un pixel Sentinel-5P mesure environ 5,5 km : les valeurs de gaz incluent le voisinage de la décharge et ne prouvent pas l'origine d'un écart.
 - PM2,5, PM10 et météo viennent de modèles régionaux.

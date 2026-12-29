@@ -91,7 +91,7 @@ async function imagesGaz(ix, gaz) {
 async function ouvrirAnim() {
   const b = $('#b-anim'); if (anim || b.disabled) return; b.disabled = true; b.textContent = 'Chargement…';
   try {
-    const lis = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); };
+    const lis = async u => { const r = await fetch(u, {cache: 'no-cache'}); if (!r.ok) throw new Error(r.status); return r.json(); };
     const [ix, sen] = await Promise.all([lis('data/cartes/index.json'), lis('data/senegal.json')]);
     const choix = Object.keys(ANIM).filter(g => ix.gaz[g] && Object.keys(ix.gaz[g].jours).length), gaz = choix[0], images = await imagesGaz(ix, gaz), [o, su, e, no] = ix.emprise;
     const F = 3, toile = document.createElement('canvas'), W = toile.width = images[0].c.width * F, H = toile.height = images[0].c.height * F, k = toile.getContext('2d');

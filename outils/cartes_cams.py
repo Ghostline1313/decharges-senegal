@@ -9,7 +9,7 @@ from PIL import Image
 from cartes_gaz import DOSSIER, EMPRISE, EST, H, L, NORD, OUEST, SUD, dessiner
 
 JOURS, PAS = 30, .4
-CARTES = {'POUS': dict(var='dust', base=0, pas=2, min=0, max=300), 'PM25': dict(var='pm2_5', base=0, pas=1, min=0, max=100)}
+CARTES = {'POUS': dict(var='dust', base=0, pas=6, min=0, max=800), 'PM25': dict(var='pm2_5', base=0, pas=1.5, min=0, max=150)}
 LAT, LON = np.round(np.arange(30, 43) * PAS, 1), np.round(np.arange(-45, -27) * PAS, 1)  # noeuds du modèle : 12,0 à 16,8 N, 18,0 à 11,2 O
 
 
@@ -27,6 +27,7 @@ def lire(points, debut, fin):
 def main():
     os.makedirs(DOSSIER, exist_ok=True); chemin = DOSSIER + '/modele.json'
     ancien = json.load(open(chemin, encoding='utf8'))['gaz'] if os.path.exists(chemin) else {}
+    ancien = {k: g for k, g in ancien.items() if k in CARTES and g['pas'] == CARTES[k]['pas']}  # codage changé : tout est refait
     auj = dt.datetime.now(dt.timezone.utc).date(); tous = [str(auj - dt.timedelta(days=i)) for i in range(JOURS, 0, -1)]
     manque = [j for j in tous if any(j not in ancien.get(k, {}).get('jours', {}) or not os.path.exists(f'{DOSSIER}/{k}-{j}.png') for k in CARTES)]
     debut = min(manque + [tous[-2]])  # les deux derniers jours sont toujours relus : le modèle est corrigé après coup

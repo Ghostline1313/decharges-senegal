@@ -448,7 +448,7 @@ function cartePanaches(s, P) {
     const M = []; for (let m = new Date(a); ;) { m = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 1)); if (+m > b) break; if (m.getUTCMonth() % 2 === 0) M.push(m); }
     barreP.innerHTML = `<div class="bv"><b>Date</b><div class="bv-c"><div class="bv-b" style="background:linear-gradient(0deg,${PAL_DATE.join(',')})"></div><div class="bv-t">${M.map(m => `<span style="bottom:${pc(+m)}%">${MOIS[m.getUTCMonth()]} ${m.getUTCFullYear()}</span>`).join('')}</div></div></div>`;
     $('#pan-tete').innerHTML = `<div><b>Origine des panaches, 2022</b><span>${O.length} points de départ vérifiés à la main dans le jeu de données GHGSat</span></div>`;
-    $('#pan-leg').textContent = 'Chaque point est un endroit d\'où part un panache, coloré selon sa date. Contour rouge : limite utilisée par l\'application ; plusieurs panaches partent du sud-ouest, en dehors de ce contour. Les points de 2023-2024 ne sont pas publiés.'; cadrer();
+    $('#pan-leg').textContent = 'Chaque point est un endroit d\'où part un panache, coloré selon sa date. Contour rouge : limite de la décharge. Les points de 2023-2024 ne sont pas publiés.'; cadrer();
   };
   c.on('mousemove', e => {
     if (!lu) return; const {p, I} = lu, [[S, O], [N, E]] = p.cadre, x = Math.floor((e.latlng.lng - O) / (E - O) * I.l), y = Math.floor((mercY(N) - mercY(e.latlng.lat)) / (mercY(N) - mercY(S)) * I.h);

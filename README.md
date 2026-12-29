@@ -53,6 +53,7 @@ Les feux affichés dans l'animation (`data/feux.json`) viennent de NASA FIRMS (V
 - Un pixel Sentinel-5P mesure environ 5,5 km : les valeurs de gaz incluent le voisinage de la décharge et ne prouvent pas l'origine d'un écart.
 - PM2,5, PM10 et météo viennent de modèles régionaux.
 - Les deux points de Sindia (n° 2 et 3), situés dans la même décharge, sont réunis sous le n° 2. Le n° 3 n'est pas réattribué.
+- Mbeubeuss : le contour (94 ha) comprend depuis le 29 décembre 2026 la plateforme de latérite au sud-ouest, et s'arrête au début de la route d'accès. Température et feux ont été recalculés sur ce contour.
 - Pour les sites à contour réel (hors Bakhya et Mbeubeuss, déjà calculés ainsi), la température et les feux ont été recalculés sur le contour. Les gaz restent ceux du calcul initial, car le pixel de 5,5 km couvre déjà tout le site.
 - Goudiry garde son disque : les déchets y forment plusieurs petits tas dispersés dans la carrière, sans limite nette.
 - À Thioffack, la décharge borde l'eau : les pixels de rive mêlent eau et déchets, ce qui abaisse la température moyenne.

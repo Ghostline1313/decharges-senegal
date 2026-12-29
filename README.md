@@ -39,6 +39,8 @@ Essai en local : `python -m http.server`, puis http://localhost:8000.
 
 Les passages récents des gaz autres que le méthane (`data/s5p.json`) viennent de Microsoft Planetary Computer. `outils/maj_s5p.py` les calcule, `outils/cartes_gaz.py` dessine les cartes de l'animation, et `.github/workflows/s5p.yml` le lance chaque jour.
 
+Le bloc « Air mesuré au sol » de Mbeubeuss (`data/air_mbeubeuss.json`) réunit les PM2,5 horaires d'un capteur AirGradient de kaikai.dev à Keur Massar et d'un capteur témoin à Tiaroye (licence CC BY-SA 4.0), et la direction du vent d'Open-Meteo. `outils/air_mbeubeuss.py` les ajoute chaque jour ; l'historique vient du service de la carte AirGradient, non documenté, qui peut changer sans préavis.
+
 Les poussières et les PM2,5 de l'animation (`data/cartes/modele.json`) sont des moyennes journalières du modèle mondial CAMS, maille de 0,4°, lues par `outils/cartes_cams.py` sur l'API gratuite d'Open-Meteo (usage non commercial, licence CC BY 4.0).
 
 Les feux affichés dans l'animation (`data/feux.json`) viennent de NASA FIRMS (VIIRS sur Suomi NPP, NOAA-20 et NOAA-21, détections de faible confiance exclues). `outils/feux.py` les lit chaque jour. Avec une clé gratuite (https://firms.modaps.eosdis.nasa.gov/api/map_key/) enregistrée dans le secret GitHub `FIRMS_KEY`, il remonte sur 30 jours ; sans clé, il part des 7 derniers jours et accumule. Les jours de feu de chaque décharge restent ceux du calcul Earth Engine.

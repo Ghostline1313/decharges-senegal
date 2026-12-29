@@ -22,6 +22,9 @@ jobs:
       - run: python outils/cartes_cams.py
         continue-on-error: true
         timeout-minutes: 15
+      - run: python outils/air_mbeubeuss.py
+        continue-on-error: true
+        timeout-minutes: 10
       - run: python outils/feux.py
         continue-on-error: true
         timeout-minutes: 15
@@ -33,4 +36,5 @@ jobs:
           git add data/s5p.json
           if [ -d data/cartes ]; then git add -A data/cartes; fi
           if [ -f data/feux.json ]; then git add data/feux.json; fi
+          if [ -f data/air_mbeubeuss.json ]; then git add data/air_mbeubeuss.json; fi
           git diff --cached --quiet || (git commit -m "Mesures Sentinel-5P du jour" && git pull --rebase && git push)

@@ -197,6 +197,7 @@ function ouvrir(id) {
     <table style="margin-top:10px"><tbody>${Object.keys(GAZ).filter(k => s.gaz[k]).map(k => `<tr><td><button type="button" data-g="${k}">${esc(GAZ[k].nom)}</button></td></tr>`).join('')}</tbody></table>
     <p class="note">Cliquez sur un paramètre pour voir sa courbe et sa carte. Un pixel de gaz (5,5 km) inclut le voisinage de la décharge.</p></section>
    <section class="bloc l12 b-pan" id="b-pan" aria-live="polite"></section>
+   ${s.id === ID_AIR ? '<section class="bloc l12" id="b-air"><h3>Air mesuré au sol près de la décharge</h3><p class="note">Chargement des mesures…</p></section>' : ''}
    <section class="bloc l6"><h3>Jours de feu par mois</h3><div id="g-feux"></div><p class="note">${s.feux.length ? 'Derniers feux : ' + s.feux.slice(-5).reverse().map(x => dateFr(x[0])).join(', ') : 'Aucun feu détecté sur la période.'}</p></section>
    <section class="bloc l6"><h3>Répartition des températures du sol</h3><div id="g-hist"><p class="note">Chargement des pixels…</p></div></section>
    <section class="bloc l4"><h3>Particules (modèle régional)</h3><div id="g-pm"></div></section>
@@ -213,7 +214,7 @@ function ouvrir(id) {
   barres('#g-feux', D.mois.map(k => s.feux.filter(x => x[0].startsWith(k)).length), {coul: '#c2521b', u: 'jours de feu', d: 0, h: 190, w: 560});
   if (s.pm) courbes('#g-pm', [{nom: 'PM10', c: ROUGE, v: s.pm.PM10}, {nom: 'PM2,5', c: BLEU, v: s.pm.PM25}], {u: 'µg/m³', d: 0, zero: true});
   if (m) { courbes('#g-t', [{nom: 'Température', c: ROUGE, v: m.T}], {u: '°C', d: 1}); barres('#g-p', s.series.pluie[0], {coul: BLEU, u: 'mm', d: 0}); }
-  miniCarte(s, n);
+  miniCarte(s, n); if (s.id === ID_AIR) blocAir(s, n);
 }
 function choisir(s, k) {
   serie = k; $('#serie').value = k; $('#fiche').querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === k));
@@ -280,6 +281,30 @@ function histogramme(v) {
   const c = Array(nb).fill(0); v.forEach(x => c[Math.min(nb - 1, Math.max(0, Math.floor(x / pas + 1e-6) - k0))]++);
   const d = pas < 1 ? 1 : 0, saut = Math.ceil(nb / 8);
   barres('#g-hist', c.map(x => 100 * x / v.length), {coul: '#467049', u: '% de la surface', d: 0, dt: 1, h: 190, w: 560, noms: c.map((_, i) => `${nf((k0 + i) * pas, d)} à ${nf((k0 + i + 1) * pas, d)} °C`), axe: i => i % saut ? '' : nf((k0 + i) * pas, d) + '°'});
+}
+
+/* ---------- PM2,5 mesurées au sol près de Mbeubeuss (outils/air_mbeubeuss.py) ---------- */
+const ID_AIR = 73, C_SOUS = '#c2521b', C_AUTRE = '#7f9a86';
+async function blocAir(s, n) {
+  let A; const el = $('#b-air');
+  try { const r = await fetch('data/air_mbeubeuss.json', {cache: 'no-cache'}); if (!r.ok) throw 0; A = await r.json(); } catch (e) { if (n === demande) el.querySelector('p').textContent = 'Mesures indisponibles pour le moment.'; return; }
+  if (n !== demande) return;
+  const [a, b] = A.secteur, sous = h => a <= b ? h[3] >= a && h[3] <= b : h[3] >= a || h[3] <= b;
+  const t = h => Date.parse(h + ':00Z'), fin = t(A.heures.at(-1)[0]), L = A.heures.filter(h => t(h[0]) > fin - 30 * 864e5), M = L.filter(h => h[1] != null && h[3] != null), S = M.filter(sous), O = M.filter(h => !sous(h));
+  if (!S.length || !O.length) { el.querySelector('p').textContent = 'Pas assez de mesures récentes pour comparer les vents.'; return; }
+  const m = (X, k) => moy(X.map(h => h[k])), fort = M.filter(h => h[1] > 50), quand = h => `${dateFr(h.slice(0, 10))}, ${+h.slice(11)} h`;
+  const w = 1200, h = 230, g = 40, mx = Math.max(...M.map(x => x[1])) * 1.05, [gr, dg] = graduations(0, mx), t0 = t(L[0][0]), N = Math.round((fin - t0) / 36e5) + 1, l = (w - g - 6) / N, X = i => g + i * l, Y = v => 8 + (h - 34) * (1 - v / mx), par = new Map(L.map(x => [Math.round((t(x[0]) - t0) / 36e5), x]));
+  const jours = [...par].filter(([, x]) => x[0].endsWith('T00') && +x[0].slice(8, 10) % 5 === 1 && x[0].slice(8, 10) !== '31');
+  el.innerHTML = `<div class="titre-g"><h3>Air mesuré au sol, à ${nf(A.distance, 1)} km au sud de la décharge</h3><button type="button" id="b-air-csv">Mesures CSV</button></div>
+   <div class="pan-cles"><div><b style="color:${C_SOUS}">${nf(m(S, 1), 0)} µg/m³</b><span>PM2,5 moyennes quand le vent vient de la décharge (${S.length} heures)</span></div><div><b>${nf(m(O, 1), 0)} µg/m³</b><span>PM2,5 moyennes avec les autres vents (${O.length} heures)</span></div><div><b>${fort.length ? `${fort.filter(sous).length} sur ${fort.length}` : 'aucune'}</b><span>${fort.length ? 'heures au-dessus de 50 µg/m³ arrivées avec le vent de la décharge' : 'heure au-dessus de 50 µg/m³'}</span></div></div>
+   <div class="cle-l"><span><i style="background:${C_SOUS};height:10px"></i>Vent venant de la décharge</span><span><i style="background:${C_AUTRE};height:10px"></i>Autre vent</span><span>PM2,5 heure par heure, µg/m³</span></div>
+   <svg class="graphe" viewBox="0 0 ${w} ${h}" role="img" aria-label="PM2,5 heure par heure à Keur Massar sur 30 jours">${gr.map(v => `<line x1="${g}" x2="${w - 6}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e4e9de"/><text x="${g - 7}" y="${Y(v) + 4}" text-anchor="end">${nf(v, dg)}</text>`).join('')}${[...par].filter(([, x]) => x[1] != null).map(([i, x]) => `<rect x="${X(i).toFixed(1)}" y="${Y(x[1]).toFixed(1)}" width="${l.toFixed(2)}" height="${(h - 26 - Y(x[1])).toFixed(1)}" fill="${x[3] != null && sous(x) ? C_SOUS : C_AUTRE}"/>`).join('')}${jours.map(([i, x]) => `<text x="${X(i)}" y="${h - 6}">${+x[0].slice(8, 10)} ${MOIS[x[0].slice(5, 7) - 1]}</text>`).join('')}</svg>
+   <p class="note">Aux mêmes heures, le capteur témoin de Tiaroye (8 km) mesure ${nf(m(S, 2), 0)} µg/m³ avec le vent de la décharge et ${nf(m(O, 2), 0)} avec les autres vents. ${m(S, 1) > 1.5 * m(O, 1) ? 'Une hausse à Keur Massar seulement suggère une source locale, probablement la décharge, sans le prouver : il peut y avoir d\'autres sources sur le trajet du vent.' : 'Sur cette période, le vent de la décharge ne change pas nettement les mesures.'}</p>
+   <p class="note">Période : ${dateFr(L[0][0].slice(0, 10))} au ${dateFr(L.at(-1)[0].slice(0, 10))}. Station : ${esc(A.station.nom)}. Capteur bas coût, qui peut sous-estimer la poussière du désert ; ce n'est pas une mesure réglementaire. La direction du vent vient d'un modèle météo. Mesures : kaikai.dev, via <a href="https://www.airgradient.com/map/" target="_blank" rel="noopener">AirGradient</a>, licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 4.0</a> ; vent : Open-Meteo.</p>`;
+  const svg = el.querySelector('svg');
+  svg.onpointermove = ev => { const r = svg.getBoundingClientRect(), x = par.get(Math.floor(((ev.clientX - r.left) * w / r.width - g) / l)); if (!x) { cacher(); return; } bulle(ev, `<b>${quand(x[0])}</b><br>${x[1] == null ? 'pas de mesure' : nf(x[1], 0) + ' µg/m³'}<br>${x[3] == null ? '' : `vent ${sous(x) ? 'venant de la décharge' : 'd\'une autre direction'} (${nf(x[3], 0)}°, ${nf(x[4], 0)} km/h)`}`); };
+  svg.onpointerleave = cacher;
+  $('#b-air-csv').onclick = () => telecharger('air_keur_massar_pm25.csv', versCsv([['Heure (UTC)', 'PM2,5 Keur Massar (µg/m³)', 'PM2,5 Tiaroye (µg/m³)', 'Direction du vent (°)', 'Vitesse du vent (km/h)', 'Vent venant de la décharge', 'Source'], ...A.heures.map(x => [x[0].replace('T', ' ') + ':00', ...x.slice(1), x[3] == null ? null : sous(x) ? 'oui' : 'non', 'kaikai.dev via AirGradient, CC BY-SA 4.0 ; vent Open-Meteo'])]), 'text/csv');
 }
 
 /* ---------- Panaches de méthane (Carbon Mapper) ---------- */

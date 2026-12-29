@@ -93,6 +93,7 @@ async function ouvrirAnim() {
   try {
     const lis = async u => { const r = await fetch(u, {cache: 'no-cache'}); if (!r.ok) throw new Error(r.status); return r.json(); };
     const [ix, sen] = await Promise.all([lis('data/cartes/index.json'), lis('data/senegal.json')]);
+    const feux = await lis('data/feux.json').then(x => x.jours, () => null);
     const choix = Object.keys(ANIM).filter(g => ix.gaz[g] && Object.keys(ix.gaz[g].jours).length), gaz = choix[0], images = await imagesGaz(ix, gaz), [o, su, e, no] = ix.emprise;
     const F = 3, toile = document.createElement('canvas'), W = toile.width = images[0].c.width * F, H = toile.height = images[0].c.height * F, k = toile.getContext('2d');
     k.beginPath();
@@ -100,15 +101,16 @@ async function ouvrirAnim() {
     k.clip('evenodd'); k.imageSmoothingEnabled = false;
     if (!carte.getPane('gaz')) carte.createPane('gaz').style.cssText += ';z-index:350;pointer-events:none';
     const calques = window.L.layerGroup([window.L.svgOverlay(toile, [[su, o], [no, e]], {pane: 'gaz'}), window.L.polygon(sen, {pane: 'gaz', color: '#1b241c', weight: 1.5, fill: false, interactive: false})]).addTo(carte);
-    anim = {ix, gaz, images, cache: {[gaz]: images}, toile: k, W, H, calques, i: 0, minuteur: null, demande: 0};
+    anim = {ix, gaz, feux, points: window.L.layerGroup().addTo(calques), rendu: window.L.canvas({padding: .3, pane: 'gaz'}), images, cache: {[gaz]: images}, toile: k, W, H, calques, i: 0, minuteur: null, demande: 0};
     $('#legende').hidden = true; b.hidden = true;
     const el = $('#anim'); el.hidden = false;
     el.innerHTML = `<div class="titre-g"><select id="an-gaz" aria-label="Gaz affiché">${choix.map(g => `<option value="${g}">${esc(GAZ[g].nom)}</option>`).join('')}</select><button type="button" id="an-x">Fermer</button></div>
       <div id="an-jour"></div>
       <div class="an-cmd"><button type="button" id="an-lire"></button><input type="range" id="an-pos" min="0" aria-label="Jour affiché"><select id="an-v" aria-label="Vitesse">${Object.keys(VITESSES).map(v => `<option${v === 'normale' ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
-      <div id="an-leg"></div><span id="an-note"></span>`;
+      <div id="an-leg"></div>${feux ? '<label class="an-feux"><input type="checkbox" id="an-feux" checked><i></i><span id="an-nf"></span></label>' : ''}<span id="an-note"></span>`;
     $('#an-x').onclick = fermerAnim; $('#an-lire').onclick = () => anim.minuteur ? pauseAnim() : lireAnim();
     $('#an-pos').oninput = x => { pauseAnim(); imageAnim(+x.target.value); }; $('#an-v').onchange = lireAnim; $('#an-gaz').onchange = x => gazAnim(x.target.value);
+    if (feux) $('#an-feux').onchange = () => feuxAnim();
     discrets(); cadreAnim(); imageAnim(0); carte.options.zoomSnap = .1;
     const etroit = innerWidth <= 900;
     carte.fitBounds([[12.3, -17.55], [16.7, -11.35]], {paddingTopLeft: [etroit ? 8 : 312, 12], paddingBottomRight: [etroit ? 8 : 56, etroit ? el.offsetHeight + 32 : 12], animate: false});
@@ -120,7 +122,14 @@ function cadreAnim() {
   const g = anim.ix.gaz[anim.gaz], u = GAZ[anim.gaz].u, n = v => String(v).replace('-', '−');
   $('#an-pos').max = anim.images.length - 1;
   $('#an-leg').innerHTML = echelle('', ANIM[anim.gaz].pal, [g.min ? `${n(g.min)} et moins` : '0', `${n(g.max)}${u ? ' ' + u : ''} et plus`], '');
-  $('#an-note').textContent = ANIM[anim.gaz].note + 'Gris : pas de mesure fiable (nuages surtout). Pixel d\'environ 5,5 km : la carte montre l\'air de la zone, pas celui d\'une décharge seule. Source : Copernicus Sentinel-5P, via Microsoft Planetary Computer.';
+  $('#an-note').textContent = ANIM[anim.gaz].note + 'Gris : pas de mesure fiable (nuages surtout). Pixel d\'environ 5,5 km : la carte montre l\'air de la zone, pas celui d\'une décharge seule. Source : Copernicus Sentinel-5P, via Microsoft Planetary Computer.' + (anim.feux ? ' Feux : NASA FIRMS, VIIRS (375 m) ; un point est une source de chaleur, pas toujours un feu de brousse.' : '');
+}
+/* Feux du jour affiché, au-dessus du gaz */
+function feuxAnim() {
+  if (!anim.feux) return; anim.points.clearLayers();
+  const F = anim.feux[anim.images[anim.i].j];
+  $('#an-nf').textContent = F ? `Feux détectés ce jour : ${nf(F.length, 0)}` : 'Feux : pas de données ce jour';
+  if (F && $('#an-feux').checked) F.forEach(f => window.L.circleMarker([f[0], f[1]], {renderer: anim.rendu, pane: 'gaz', radius: 2.2, weight: .7, color: '#fff', fillColor: '#000', fillOpacity: 1, interactive: false}).addTo(anim.points));
 }
 /* Change de gaz en gardant le même jour, ou le plus proche disponible */
 async function gazAnim(gaz) {
@@ -138,6 +147,7 @@ function imageAnim(i) {
   const {images: M, toile: k, W, H} = anim; anim.i = i = (i + M.length) % M.length;
   k.fillStyle = '#b4b4b4'; k.fillRect(0, 0, W, H); k.drawImage(M[i].c, 0, 0, W, H);
   $('#an-jour').textContent = dateFr(M[i].j); $('#an-pos').value = i; $('#an-pos').setAttribute('aria-valuetext', dateFr(M[i].j));
+  feuxAnim();
 }
 function lireAnim() { clearInterval(anim.minuteur); anim.minuteur = setInterval(() => imageAnim(anim.i + 1), VITESSES[$('#an-v').value]); $('#an-lire').textContent = '❚❚ Pause'; }
 function pauseAnim() { clearInterval(anim.minuteur); anim.minuteur = null; $('#an-lire').textContent = '▶ Lire'; }

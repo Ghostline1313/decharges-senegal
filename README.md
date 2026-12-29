@@ -39,6 +39,8 @@ Essai en local : `python -m http.server`, puis http://localhost:8000.
 
 Les passages récents des gaz autres que le méthane (`data/s5p.json`) viennent de Microsoft Planetary Computer. `outils/maj_s5p.py` les calcule, `outils/cartes_gaz.py` dessine les cartes de l'animation, et `.github/workflows/s5p.yml` le lance chaque jour.
 
+Les feux affichés dans l'animation (`data/feux.json`) viennent de NASA FIRMS (VIIRS sur Suomi NPP, NOAA-20 et NOAA-21, détections de faible confiance exclues). `outils/feux.py` les lit chaque jour. Avec une clé gratuite (https://firms.modaps.eosdis.nasa.gov/api/map_key/) enregistrée dans le secret GitHub `FIRMS_KEY`, il remonte sur 30 jours ; sans clé, il part des 7 derniers jours et accumule. Les jours de feu de chaque décharge restent ceux du calcul Earth Engine.
+
 ## Limites
 
 - 29 sites ont un contour réel : 25 numérisés sur image haute résolution, Sindia (tracée sur Sentinel-2, 10 m), Thiès Ouest, Dahra et Gamadji Saré (OpenStreetMap). La source de chaque contour est dans `outils/sites.json`. Les 43 autres sont des points GPS représentés par un disque de 150 m, faute de limite nette sur l'image.

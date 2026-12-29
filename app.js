@@ -255,7 +255,7 @@ async function miniCarte(s, n) {
   const cadrer = () => { if (n !== demande) return; mini.invalidateSize({animate: false}); mini.fitBounds(lim.getBounds(), {paddingTopLeft: [14, 14], paddingBottomRight: [100, 14], maxZoom: 18, animate: false}); };
   calque = window.L.layerGroup().addTo(mini); cadrer(); requestAnimationFrame(cadrer); peindre(s);
   try {
-    const r = await fetch(`data/pixels/${s.id}.json`); if (!r.ok) throw 0;
+    const r = await fetch(`data/pixels/${s.id}.json`, {cache: 'no-cache'}); if (!r.ok) throw 0;
     const px = await r.json(); if (n !== demande) return; pixels = px;
     peindre(s); histogramme(px.map(p => p[0]).sort((a, b) => a - b)); cadrer();
   } catch (e) { if (n === demande) { pixels = []; peindre(s); $('#g-hist').innerHTML = '<p class="note">Pixels indisponibles.</p>'; } }
@@ -554,9 +554,9 @@ function geojson() {
   telecharger('decharges_senegal.geojson', JSON.stringify({type: 'FeatureCollection', features: filtres().map(s => { const r = s.limite.map(p => [p[1], p[0]]); r.push(r[0]); return {type: 'Feature', properties: plat(s), geometry: {type: 'Polygon', coordinates: [r]}}; })}), 'application/geo+json');
 }
 async function demarrer() {
-  try { const r = await fetch('data/decharges.json'); if (!r.ok) throw new Error(r.status); D = await r.json(); }
+  try { const r = await fetch('data/decharges.json', {cache: 'no-cache'}); if (!r.ok) throw new Error(r.status); D = await r.json(); }
   catch (e) { $('main').innerHTML = '<p class="erreur">Les données n\'ont pas pu être chargées. Rechargez la page.</p>'; return; }
-  try { const r = await fetch('data/panaches.json?v=2'); if (r.ok) PAN = await r.json(); } catch (e) { /* bloc masqué */ }
+  try { const r = await fetch('data/panaches.json?v=2', {cache: 'no-cache'}); if (r.ok) PAN = await r.json(); } catch (e) { /* bloc masqué */ }
   // Lu sur la branche main : la mise à jour quotidienne est visible sans attendre la publication du site
   for (const u of ['https://raw.githubusercontent.com/ghostline1313/decharges-senegal/main/data/s5p.json', 'data/s5p.json']) {
     try { const r = await fetch(u); if (r.ok) { S5 = await r.json(); break; } } catch (e) { /* mesures mensuelles à la place */ }
